@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Join WhatsApp Channel</title>
+  <title>Opening WhatsApp Channel...</title>
   <style>
     * {
       box-sizing: border-box;
@@ -71,7 +71,7 @@
 <body>
   <div class="container">
     <h1>Join Our WhatsApp Channel</h1>
-    <p>Tap the button below to open the channel directly in WhatsApp to begin your connection and get connected with a partner.</p>
+    <p>Tap the button below to open the channel directly in WhatsApp, then tap <strong>Follow</strong> to follow my channel and begin your connection.</p>
 
     <a id="joinChannelBtn" class="join-btn" href="https://whatsapp.com/channel/0029VbDTCV73bbVB47MSzT03">
       <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -95,8 +95,18 @@
       const btn = document.getElementById("joinChannelBtn");
       btn.href = webUrl;
 
-      function logClick(deviceType) {
-        fetch(`${SUPABASE_URL}/rest/v1/channel_clicks`, {
+      const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const deviceType = isAndroid ? "Android" : isIOS ? "iOS" : "Desktop/Other";
+
+      let alreadyLogged = false;
+
+      function logMoveToWhatsApp() {
+        if (alreadyLogged) return;
+        alreadyLogged = true;
+
+        return fetch(`${SUPABASE_URL}/rest/v1/channel_clicks`, {
           method: "POST",
           keepalive: true,
           headers: {
@@ -109,24 +119,34 @@
         }).catch(() => {});
       }
 
-      btn.addEventListener("click", function (e) {
-        const ua = navigator.userAgent || "";
-        const isAndroid = /Android/i.test(ua);
-        const isIOS = /iPhone|iPad|iPod/i.test(ua);
-        const deviceType = isAndroid ? "Android" : isIOS ? "iOS" : "Desktop/Other";
-
-        logClick(deviceType);
-
+      function goToWhatsApp() {
         if (isAndroid) {
-          e.preventDefault();
           window.location.href = androidIntent;
         } else if (isIOS) {
-          e.preventDefault();
           window.location.href = appUrl;
           setTimeout(function () {
             window.location.href = webUrl;
           }, 900);
+        } else {
+          window.location.href = webUrl;
         }
+      }
+
+      // Manual button still works if auto-redirect is blocked
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        logMoveToWhatsApp();
+        goToWhatsApp();
+      });
+
+      // Auto-log and redirect shortly after page loads
+      window.addEventListener("DOMContentLoaded", function () {
+        Promise.race([
+          logMoveToWhatsApp(),
+          new Promise(resolve => setTimeout(resolve, 350))
+        ]).finally(function () {
+          goToWhatsApp();
+        });
       });
     })();
   </script>
