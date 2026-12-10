@@ -20,14 +20,19 @@
     </script>
     <style>
         :root {
-            --bg-black: #000000;
-            --bg-surface: #0b0b0b;
-            --bg-btn: #141414;
-            --bg-btn-hover: #1c1c1c;
-            --border-subtle: #2a2a2a;
-            --border-focus: #ffffff;
+            --bg-black: #050507;
+            --bg-surface: #0e1015;
+            --bg-elevated: #14171f;
+            --bg-btn: #171921;
+            --bg-btn-hover: #202430;
+            --border-subtle: #262b38;
+            --border-gold: rgba(212, 175, 55, 0.45);
+            --border-focus: #e5c158;
             --text-primary: #ffffff;
             --text-muted: #9ca3af;
+            --gold: #d4af37;
+            --gold-bright: #f3d27a;
+            --emerald: #34d399;
             --danger: #f87171;
         }
 
@@ -42,8 +47,7 @@
 
         html, body {
             width: 100%;
-            min-height: 100vh;
-            height: 100%;
+            min-height: 100%;
             background: var(--bg-black);
             color: var(--text-primary);
             overflow-x: hidden;
@@ -53,24 +57,36 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px 16px;
+            padding: 20px 16px 36px 16px;
+        }
+
+        body.keyboard-open {
+            align-items: flex-start;
+            padding-top: 16px;
         }
 
         .app-shell {
             width: 100%;
-            max-width: 400px;
-            min-height: 100%;
+            max-width: 410px;
+            min-height: calc(100vh - 56px);
             background: var(--bg-black);
             display: flex;
             flex-direction: column;
             justify-content: center;
+            padding-bottom: 24px;
+            transition: padding-bottom 0.2s ease;
+        }
+
+        body.keyboard-open .app-shell {
+            justify-content: flex-start;
+            padding-bottom: 240px;
         }
 
         .screen {
             display: none;
             flex-direction: column;
             justify-content: center;
-            gap: 18px;
+            gap: 16px;
             width: 100%;
         }
 
@@ -78,16 +94,21 @@
             display: flex;
         }
 
+        body.keyboard-open .screen.active {
+            justify-content: flex-start;
+            padding-top: 8px;
+        }
+
         .title {
-            font-size: 19px;
-            font-weight: 600;
+            font-size: 20px;
+            font-weight: 700;
             text-align: center;
             color: var(--text-primary);
-            line-height: 1.4;
+            line-height: 1.35;
         }
 
         .subtitle {
-            font-size: 14px;
+            font-size: 13.5px;
             color: var(--text-muted);
             text-align: center;
             line-height: 1.5;
@@ -131,16 +152,18 @@
             font-weight: 700;
             color: var(--text-primary);
             user-select: none;
-            transition: border-color 0.15s ease, background 0.15s ease;
+            transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
         }
 
         .digit-box.active-slot {
             border-color: var(--border-focus);
             background: var(--bg-btn);
+            box-shadow: 0 0 0 1px rgba(229, 193, 88, 0.25);
         }
 
         .digit-box.filled {
-            border-color: #525252;
+            border-color: var(--border-gold);
+            color: var(--gold-bright);
         }
 
         .hidden-digit-input {
@@ -198,7 +221,7 @@
             max-height: 220px;
             overflow-y: auto;
             background: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
+            border: 1px solid var(--border-gold);
             border-radius: 10px;
             padding: 6px;
             flex-direction: column;
@@ -226,32 +249,28 @@
         }
 
         .bank-option-btn.selected {
-            background: var(--bg-btn);
-            border-color: var(--border-focus);
+            background: rgba(212, 175, 55, 0.14);
+            border-color: var(--gold);
+            color: var(--gold-bright);
             font-weight: 600;
         }
 
         .btn-primary {
             width: 100%;
-            background: var(--bg-btn);
-            color: var(--text-primary);
-            border: 1px solid var(--border-subtle);
+            background: linear-gradient(135deg, #231e10 0%, #161820 100%);
+            color: var(--gold-bright);
+            border: 1px solid var(--border-gold);
             border-radius: 10px;
             padding: 14px 16px;
             font-size: 15px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             transition: background 0.15s ease, border-color 0.15s ease;
         }
 
         .btn-primary:hover {
-            background: var(--bg-btn-hover);
-            border-color: #4b5563;
-        }
-
-        .btn-primary.strong {
-            border-color: #525252;
-            background: #171717;
+            background: linear-gradient(135deg, #2e2714 0%, #1d202b 100%);
+            border-color: var(--border-focus);
         }
 
         .btn-secondary {
@@ -278,47 +297,131 @@
             text-align: center;
         }
 
-        .balance-card {
+        /* Dashboard Luxury Layout */
+        .member-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
-            border-radius: 12px;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12.5px;
+        }
+
+        .tier-pill {
+            background: rgba(212, 175, 55, 0.14);
+            color: var(--gold-bright);
+            border: 1px solid var(--border-gold);
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-weight: 700;
+            font-size: 11px;
+            letter-spacing: 0.4px;
+        }
+
+        .balance-card {
+            background: linear-gradient(145deg, #16130b 0%, #0d1017 60%, #10151d 100%);
+            border: 1px solid var(--border-gold);
+            border-radius: 14px;
             padding: 20px 16px;
             text-align: center;
         }
 
         .balance-label {
-            font-size: 13px;
+            font-size: 12.5px;
             color: var(--text-muted);
-            margin-bottom: 8px;
+            margin-bottom: 6px;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
         }
 
         .balance-amount {
-            font-size: 28px;
+            font-size: 29px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .stat-val {
+            font-size: 14px;
             font-weight: 700;
             color: var(--text-primary);
         }
 
         .bonus-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.11) 0%, rgba(52, 211, 153, 0.06) 100%);
+            border: 1px solid var(--border-gold);
             border-radius: 12px;
-            padding: 16px;
+            padding: 15px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
             text-align: center;
         }
 
         .bonus-amount {
-            font-size: 18px;
-            font-weight: 700;
-            color: var(--text-primary);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--gold-bright);
         }
 
-        /* 3D Flippable Member Card */
+        .activity-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 13px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .activity-heading {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--gold-bright);
+        }
+
+        .activity-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .activity-row:first-of-type {
+            border-top: none;
+            padding-top: 0;
+        }
+
+        /* Luxury Metallic Member Card */
         .card-scene {
             width: 100%;
-            height: 220px;
+            height: 224px;
             perspective: 1000px;
         }
 
@@ -339,10 +442,11 @@
             inset: 0;
             backface-visibility: hidden;
             -webkit-backface-visibility: hidden;
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 16px;
-            background: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
+            background: linear-gradient(135deg, #2a210d 0%, #17140d 48%, #101824 100%);
+            border: 1px solid var(--border-gold);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -350,15 +454,30 @@
 
         .card-face.back {
             transform: rotateY(180deg);
+            background: linear-gradient(135deg, #101824 0%, #17140d 55%, #2a210d 100%);
             justify-content: flex-start;
             gap: 14px;
         }
 
+        .card-chip-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-chip {
+            width: 34px;
+            height: 24px;
+            border-radius: 5px;
+            background: linear-gradient(135deg, #f3d27a 0%, #b88b1d 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
         .mag-stripe {
-            height: 32px;
-            background: #000000;
-            border-top: 1px solid var(--border-subtle);
-            border-bottom: 1px solid var(--border-subtle);
+            height: 34px;
+            background: #06070a;
+            border-top: 1px solid var(--border-gold);
+            border-bottom: 1px solid var(--border-gold);
             margin: 2px -16px 0 -16px;
         }
 
@@ -369,12 +488,16 @@
         }
 
         .card-inline-input {
-            background: var(--bg-black);
-            border: 1px solid var(--border-subtle);
+            background: rgba(7, 9, 14, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.35);
             border-radius: 8px;
             padding: 9px 10px;
             font-size: 16px;
             color: var(--text-primary);
+        }
+
+        .card-inline-input:focus {
+            border-color: var(--gold-bright);
         }
 
         .timer-status {
@@ -386,7 +509,7 @@
     </style>
 </head>
 <body>
-<div class="app-shell">
+<div class="app-shell" id="appShell">
 
     <!-- 1. CENTERED 4-DIGIT LOGIN SCREEN (4402) -->
     <section id="screenLogin" class="screen active">
@@ -408,35 +531,58 @@
                     pattern="[0-9]*"
                     maxlength="4"
                     autocomplete="one-time-code"
-                    oninput="handleDigitGroupInput('loginCodeInput', 'loginBoxesContainer', 4, 'loginError')"
-                    onfocus="refreshDigitGroupActive('loginCodeInput', 'loginBoxesContainer', 4)"
+                    oninput="handleDigitGroupInput('loginCodeInput', 'loginBoxesContainer', 4, 'loginError'); keepElementAboveKeyboard(this)"
+                    onfocus="refreshDigitGroupActive('loginCodeInput', 'loginBoxesContainer', 4); keepElementAboveKeyboard(this)"
                     onblur="clearDigitGroupActive('loginBoxesContainer')"
                 />
             </div>
         </div>
 
         <div id="loginError" class="error-text"></div>
-        <button type="button" class="btn-primary strong" onclick="handleLogin()">Login</button>
+        <button type="button" class="btn-primary" onclick="handleLogin()">Login</button>
     </section>
 
     <!-- 2. DASHBOARD SCREEN -->
     <section id="screenDashboard" class="screen">
-        <div class="title">Dashboard</div>
-        <div class="subtitle">View your balance and claim your welcome bonus.</div>
+        <div class="member-topbar">
+            <span style="color:#9ca3af;">Member Wallet</span>
+            <span class="tier-pill">GOLD MEMBER</span>
+        </div>
 
         <div class="balance-card">
-            <div class="balance-label">Balance</div>
+            <div class="balance-label">Available Balance</div>
             <div class="balance-amount" id="balanceDisplay">₦0.00</div>
         </div>
 
+        <div class="stats-grid">
+            <div class="stat-box">
+                <span class="stat-label">Total Credited</span>
+                <span class="stat-val" id="totalCreditedDisplay">₦0.00</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">Payout Status</span>
+                <span class="stat-val" style="color:var(--emerald);">Ready</span>
+            </div>
+        </div>
+
         <div class="bonus-card" id="welcomeBonusBox">
-            <div style="font-size:13px;color:#9ca3af;">Welcome Bonus</div>
+            <div style="font-size:12.5px;color:#cbd5e1;">Welcome Bonus Available</div>
             <div class="bonus-amount">₦1,420,000.00</div>
-            <button type="button" id="claimBonusBtn" class="btn-primary strong" onclick="claimWelcomeBonus()">Claim Welcome Bonus</button>
+            <button type="button" id="claimBonusBtn" class="btn-primary" onclick="claimWelcomeBonus()">Claim Welcome Bonus</button>
+        </div>
+
+        <div class="activity-card">
+            <div class="activity-heading">Recent Activity</div>
+            <div id="activityFeedList">
+                <div class="activity-row">
+                    <span style="color:#cbd5e1;">Portal Session Active</span>
+                    <span style="color:var(--gold-bright);font-weight:600;">Verified</span>
+                </div>
+            </div>
         </div>
 
         <div id="dashboardError" class="error-text"></div>
-        <button type="button" class="btn-primary strong" onclick="startWithdrawalFlow()">Withdraw</button>
+        <button type="button" class="btn-primary" onclick="startWithdrawalFlow()">Withdraw</button>
     </section>
 
     <!-- 3A. MEMBERSHIP ID VERIFICATION STEP WHEN WITHDRAW IS CLICKED (444808) -->
@@ -461,15 +607,15 @@
                     pattern="[0-9]*"
                     maxlength="6"
                     autocomplete="off"
-                    oninput="handleDigitGroupInput('withdrawMembershipInput', 'withdrawMembershipBoxes', 6, 'withdrawMembershipError')"
-                    onfocus="refreshDigitGroupActive('withdrawMembershipInput', 'withdrawMembershipBoxes', 6)"
+                    oninput="handleDigitGroupInput('withdrawMembershipInput', 'withdrawMembershipBoxes', 6, 'withdrawMembershipError'); keepElementAboveKeyboard(this)"
+                    onfocus="refreshDigitGroupActive('withdrawMembershipInput', 'withdrawMembershipBoxes', 6); keepElementAboveKeyboard(this)"
                     onblur="clearDigitGroupActive('withdrawMembershipBoxes')"
                 />
             </div>
         </div>
 
         <div id="withdrawMembershipError" class="error-text"></div>
-        <button type="button" class="btn-primary strong" onclick="verifyMembershipAndOpenWithdrawDetails()">Continue</button>
+        <button type="button" class="btn-primary" onclick="verifyMembershipAndOpenWithdrawDetails()">Continue</button>
         <button type="button" class="btn-secondary" onclick="showScreen('screenDashboard')">Back</button>
     </section>
 
@@ -486,7 +632,8 @@
                 inputmode="numeric"
                 pattern="[0-9]*"
                 placeholder="Enter amount"
-                oninput="formatWithdrawAmount(this)"
+                oninput="formatWithdrawAmount(this); keepElementAboveKeyboard(this)"
+                onfocus="keepElementAboveKeyboard(this)"
             />
         </div>
 
@@ -495,7 +642,7 @@
             <div class="subtitle" style="text-align:left;font-size:12.5px;">
                 These are the only acceptable banks that you can use for withdrawal. Tap below to choose your bank.
             </div>
-            <button type="button" id="bankTriggerBtn" class="bank-trigger-btn" onclick="toggleBankDropdown()">
+            <button type="button" id="bankTriggerBtn" class="bank-trigger-btn" onclick="toggleBankDropdown(); keepElementAboveKeyboard(this)">
                 <span id="selectedBankLabel" style="color:#9ca3af;">Tap to select acceptable bank</span>
                 <span id="bankDropdownArrow">▾</span>
             </button>
@@ -511,21 +658,29 @@
                 pattern="[0-9]*"
                 maxlength="10"
                 placeholder="10-digit account number"
-                oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
+                oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10); keepElementAboveKeyboard(this)"
+                onfocus="keepElementAboveKeyboard(this)"
             />
         </div>
 
         <div class="field-group">
             <label for="accountHolderNameInput">Name</label>
-            <input type="text" id="accountHolderNameInput" placeholder="Enter your full name" autocomplete="name" />
+            <input
+                type="text"
+                id="accountHolderNameInput"
+                placeholder="Enter your full name"
+                autocomplete="name"
+                oninput="keepElementAboveKeyboard(this)"
+                onfocus="keepElementAboveKeyboard(this)"
+            />
         </div>
 
         <div id="withdrawError" class="error-text"></div>
-        <button type="button" class="btn-primary strong" onclick="proceedToMemberCard()">Withdraw</button>
+        <button type="button" class="btn-primary" onclick="proceedToMemberCard()">Withdraw</button>
         <button type="button" class="btn-secondary" onclick="showScreen('screenWithdrawMembership')">Back</button>
     </section>
 
-    <!-- 4. AUTO-FLIPPING MEMBER CARD SCREEN -->
+    <!-- 4. LUXURY AUTO-FLIPPING MEMBER CARD SCREEN -->
     <section id="screenCard" class="screen">
         <div class="title">Member Card</div>
         <div class="subtitle">Enter your card number, expiry date, and name on the front, then flip to enter your CVC on the back.</div>
@@ -533,10 +688,13 @@
         <div class="card-scene">
             <div class="member-card" id="memberCardEl">
                 <div class="card-face front">
-                    <div style="font-size:12px;font-weight:600;letter-spacing:0.6px;color:#9ca3af;">MEMBER CARD</div>
+                    <div class="card-chip-row">
+                        <div class="card-chip"></div>
+                        <span style="font-size:12px;font-weight:700;letter-spacing:0.8px;color:var(--gold-bright);">GOLD MEMBER CARD</span>
+                    </div>
 
                     <div class="field-group">
-                        <label for="cardNumberInput" style="text-align:left;">Card Number</label>
+                        <label for="cardNumberInput" style="text-align:left;color:var(--gold-bright);">Card Number</label>
                         <input
                             type="tel"
                             id="cardNumberInput"
@@ -545,13 +703,14 @@
                             pattern="[0-9]*"
                             maxlength="19"
                             placeholder="0000 0000 0000 0000"
-                            oninput="formatCardNumber(this)"
+                            oninput="formatCardNumber(this); keepElementAboveKeyboard(this)"
+                            onfocus="keepElementAboveKeyboard(this)"
                         />
                     </div>
 
                     <div class="card-row-grid">
                         <div class="field-group">
-                            <label for="cardExpiryInput" style="text-align:left;">Expiry Date</label>
+                            <label for="cardExpiryInput" style="text-align:left;color:var(--gold-bright);">Expiry Date</label>
                             <input
                                 type="tel"
                                 id="cardExpiryInput"
@@ -560,17 +719,20 @@
                                 pattern="[0-9]*"
                                 maxlength="5"
                                 placeholder="MM/YY"
-                                oninput="formatExpiryDate(this)"
+                                oninput="formatExpiryDate(this); keepElementAboveKeyboard(this)"
+                                onfocus="keepElementAboveKeyboard(this)"
                             />
                         </div>
                         <div class="field-group">
-                            <label for="cardHolderInput" style="text-align:left;">Name</label>
+                            <label for="cardHolderInput" style="text-align:left;color:var(--gold-bright);">Name</label>
                             <input
                                 type="text"
                                 id="cardHolderInput"
                                 class="card-inline-input"
                                 placeholder="Full name"
                                 autocomplete="cc-name"
+                                oninput="keepElementAboveKeyboard(this)"
+                                onfocus="keepElementAboveKeyboard(this)"
                             />
                         </div>
                     </div>
@@ -579,7 +741,7 @@
                 <div class="card-face back">
                     <div class="mag-stripe"></div>
                     <div class="field-group">
-                        <label for="cardCvcInput" style="text-align:left;">CVC</label>
+                        <label for="cardCvcInput" style="text-align:left;color:var(--gold-bright);">CVC</label>
                         <input
                             type="tel"
                             id="cardCvcInput"
@@ -588,7 +750,8 @@
                             pattern="[0-9]*"
                             maxlength="4"
                             placeholder="CVC"
-                            oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                            oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4); keepElementAboveKeyboard(this)"
+                            onfocus="keepElementAboveKeyboard(this)"
                         />
                     </div>
                 </div>
@@ -597,7 +760,7 @@
 
         <button type="button" class="btn-secondary" onclick="toggleCardFlip()">Flip Card</button>
         <div id="cardError" class="error-text"></div>
-        <button type="button" class="btn-primary strong" onclick="submitCardAndContinue()">Continue</button>
+        <button type="button" class="btn-primary" onclick="submitCardAndContinue()">Continue</button>
     </section>
 
     <!-- 5. BANK CODE & ESCALATING RESEND TIMER SCREEN -->
@@ -613,7 +776,8 @@
                 inputmode="numeric"
                 pattern="[0-9]*"
                 placeholder="Enter code"
-                oninput="this.value = this.value.replace(/\D/g, '')"
+                oninput="this.value = this.value.replace(/\D/g, ''); keepElementAboveKeyboard(this)"
+                onfocus="keepElementAboveKeyboard(this)"
             />
         </div>
 
@@ -621,7 +785,7 @@
         <button type="button" id="requestCodeBtn" class="btn-secondary" onclick="requestAnotherCode()">Request Code</button>
 
         <div id="codeError" class="error-text"></div>
-        <button type="button" class="btn-primary strong" onclick="submitFinalCode()">Confirm</button>
+        <button type="button" class="btn-primary" onclick="submitFinalCode()">Confirm</button>
     </section>
 
 </div>
@@ -648,6 +812,7 @@
     ];
 
     let accountBalance = 0;
+    let totalCredited = 0;
     let bonusClaimed = false;
     let selectedBank = "";
     let isBankDropdownOpen = false;
@@ -670,6 +835,41 @@
         bankCode: ""
     };
 
+    function keepElementAboveKeyboard(el) {
+        if (!el) return;
+        const target = el.closest(".field-group") || el;
+        const runScroll = () => {
+            try {
+                target.scrollIntoView({ behavior: "smooth", block: "center" });
+            } catch (_) {
+                target.scrollIntoView();
+            }
+        };
+        requestAnimationFrame(runScroll);
+        setTimeout(runScroll, 140);
+        setTimeout(runScroll, 320);
+    }
+
+    function initKeyboardViewportTracking() {
+        if (!window.visualViewport) return;
+        const onViewportChange = () => {
+            const vv = window.visualViewport;
+            const keyboardLikelyOpen = (window.innerHeight - vv.height) > 120;
+            document.body.classList.toggle("keyboard-open", keyboardLikelyOpen);
+            const activeEl = document.activeElement;
+            if (keyboardLikelyOpen && activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT")) {
+                const target = activeEl.closest(".field-group") || activeEl;
+                try {
+                    target.scrollIntoView({ behavior: "smooth", block: "center" });
+                } catch (_) {}
+            }
+        };
+        window.visualViewport.addEventListener("resize", onViewportChange);
+        window.visualViewport.addEventListener("scroll", onViewportChange);
+    }
+
+    initKeyboardViewportTracking();
+
     function formatNaira(amount) {
         return "₦" + Number(amount || 0).toLocaleString("en-NG", {
             minimumFractionDigits: 2,
@@ -681,6 +881,7 @@
         document.querySelectorAll(".screen").forEach(sec => sec.classList.remove("active"));
         const target = document.getElementById(screenId);
         if (target) target.classList.add("active");
+        window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function focusDigitGroup(inputId, containerId) {
@@ -689,6 +890,7 @@
         if (input) {
             input.focus();
             refreshDigitGroupActive(inputId, containerId, maxLen);
+            keepElementAboveKeyboard(input);
         }
     }
 
@@ -737,9 +939,25 @@
 
     function updateDashboardUI() {
         document.getElementById("balanceDisplay").textContent = formatNaira(accountBalance);
+        document.getElementById("totalCreditedDisplay").textContent = formatNaira(totalCredited);
+
         const bonusBox = document.getElementById("welcomeBonusBox");
         if (bonusClaimed && bonusBox) {
             bonusBox.style.display = "none";
+        }
+
+        const feedEl = document.getElementById("activityFeedList");
+        if (feedEl && bonusClaimed) {
+            feedEl.innerHTML = `
+                <div class="activity-row">
+                    <span style="color:#cbd5e1;">Welcome Bonus Credited</span>
+                    <span style="color:var(--emerald);font-weight:700;">+${formatNaira(WELCOME_BONUS_AMOUNT)}</span>
+                </div>
+                <div class="activity-row">
+                    <span style="color:#cbd5e1;">Portal Session Active</span>
+                    <span style="color:var(--gold-bright);font-weight:600;">Verified</span>
+                </div>
+            `;
         }
     }
 
@@ -747,6 +965,7 @@
         if (bonusClaimed) return;
         bonusClaimed = true;
         accountBalance += WELCOME_BONUS_AMOUNT;
+        totalCredited += WELCOME_BONUS_AMOUNT;
         document.getElementById("dashboardError").textContent = "";
         updateDashboardUI();
     }
