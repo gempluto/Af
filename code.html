@@ -17,6 +17,7 @@
             --gold: #d4af37;
             --gold-bright: #f3d27a;
             --emerald: #34d399;
+            --danger: #f87171;
         }
 
         * {
@@ -78,6 +79,16 @@
             font-size: 13.5px;
             font-weight: 700;
             cursor: pointer;
+        }
+
+        .status-note {
+            font-size: 12px;
+            color: var(--gold-bright);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 9px 12px;
+            word-break: break-word;
         }
 
         .toolbar {
@@ -213,6 +224,8 @@
         <button type="button" class="btn-primary" onclick="loadMemberRecords()">Refresh</button>
     </div>
 
+    <div id="syncStatus" class="status-note">Checking connection...</div>
+
     <div class="toolbar">
         <input
             type="text"
@@ -249,6 +262,12 @@
         if (!iso) return "Just now";
         const d = new Date(iso);
         return isNaN(d.getTime()) ? iso : d.toLocaleString();
+    }
+
+    function setStatus(msg, isError = false) {
+        const el = document.getElementById("syncStatus");
+        el.textContent = msg;
+        el.style.color = isError ? "var(--danger)" : "var(--gold-bright)";
     }
 
     function renderRecords() {
@@ -317,6 +336,15 @@
     async function loadMemberRecords() {
         const container = document.getElementById("recordsContainer");
         container.innerHTML = `<div class="empty-box">Loading member records...</div>`;
+        setStatus("Fetching from Supabase...");
+
+        let localList = [];
+        try {
+            localList = JSON.parse(localStorage.getItem(STORAGE_SUBMISSIONS_KEY) || "[]");
+            if (!Array.isArray(localList)) localList = [];
+        } catch (_) {
+            localList = [];
+        }
 
         try {
             const res = await fetch(
@@ -328,15 +356,22 @@
                     }
                 }
             );
-            if (!res.ok) throw new Error("Supabase read failed");
-            const data = await res.json();
-            records = Array.isArray(data) ? data : [];
-        } catch (_) {
-            try {
-                records = JSON.parse(localStorage.getItem(STORAGE_SUBMISSIONS_KEY) || "[]");
-            } catch (__) {
-                records = [];
+
+            if (!res.ok) {
+                const errBody = await res.text();
+                records = localList;
+                setStatus(`Supabase error (${res.status}): ${errBody || "Check table & RLS policy"} — showing ${localList.length} local record(s).`, true);
+                renderRecords();
+                return;
             }
+
+            const data = await res.json();
+            const cloudList = Array.isArray(data) ? data : [];
+            records = cloudList.length ? cloudList : localList;
+            setStatus(`Connected to Supabase (${cloudList.length} cloud, ${localList.length} local).`);
+        } catch (err) {
+            records = localList;
+            setStatus(`Offline / network error — showing ${localList.length} local record(s).`, true);
         }
 
         renderRecords();
