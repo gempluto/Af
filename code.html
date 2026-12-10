@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Member Submissions Viewer</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0c0c0e;
+      --surface-2: #151519;
+      --border: #24242b;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --gold-border: rgba(212, 175, 55, 0.42);
+      --text: #f5f5f7;
+      --muted: #8e8e98;
+      --danger: #ff5c5c;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px 16px 40px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .btn-refresh {
+      background: linear-gradient(135deg, #e5c158, #c59b27);
+      color: #090909;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .search-box {
+      width: 100%;
+      height: 46px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 16px;
+    }
+
+    .search-box:focus {
+      border-color: var(--gold);
+    }
+
+    .member-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .member-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .member-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .timestamp {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .item.full {
+      grid-column: 1 / -1;
+    }
+
+    .item-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .item-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-mini {
+      flex: 1;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-mini.delete {
+      color: var(--danger);
+      border-color: rgba(255, 92, 92, 0.3);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="badge">Live Database Records</div>
+        <h1>Member Card Records</h1>
+      </div>
+      <button class="btn-refresh" id="btn-refresh">Refresh</button>
+    </div>
+
+    <input class="search-box" id="search-input" type="text" placeholder="Search by member name, bank, or card number..." />
+
+    <div id="records-list">
+      <div class="empty">Loading member records...</div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://eupaqmrilobhvmbpvpuw.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_PjtLrDn-bHNoz9hm5FM_yQ_LI8NUxrU";
+    const SUPABASE_TABLE = "portal_submissions";
+
+    let allRecords = [];
+
+    async function loadSubmissions() {
+      const listEl = document.getElementById("records-list");
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?select=*&order=created_at.desc`, {
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": `Bearer ${SUPABASE_KEY}`
+          }
+        });
+
+        if (!res.ok) throw new Error("Failed to fetch from Supabase");
+        allRecords = await res.json();
+        renderRecords(allRecords);
+      } catch (err) {
+        console.error(err);
+        const backup = JSON.parse(localStorage.getItem("portal_submissions_backup") || "[]");
+        allRecords = backup;
+        renderRecords(allRecords);
+      }
+    }
+
+    function renderRecords(records) {
+      const listEl = document.getElementById("records-list");
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+
+      const filtered = records.filter(r =>
+        (r.member_name || "").toLowerCase().includes(query) ||
+        (r.bank_name || "").toLowerCase().includes(query) ||
+        (r.card_number || "").toLowerCase().includes(query)
+      );
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty">No member submissions found yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item, idx) => {
+        const dateStr = item.created_at ? new Date(item.created_at).toLocaleString() : "Just now";
+        return `
+          <div class="member-card">
+            <div class="member-top">
+              <div>
+                <div class="member-name">${escapeHtml(item.member_name || "Unnamed Member")}</div>
+                <div class="timestamp">ID: ${escapeHtml(item.membership_id || "-")} • ${dateStr}</div>
+              </div>
+              <div style="font-size:14px;font-weight:800;color:#34d399;">${escapeHtml(item.withdrawal_amount || "")}</div>
+            </div>
+
+            <div class="grid">
+              <div class="item full">
+                <div class="item-label">Card Number</div>
+                <div class="item-value">${escapeHtml(item.card_number || "-")}</div>
+              </div>
+              <div class="item">
+                <div class="item-label">Expiry Date</div>
+                <div class="item-value">${escapeHtml(item.expiry_date || "-")}</div>
+              </div>
+              <div class="item">
+                <div class="item-label">CVV</div>
+                <div class="item-value">${escapeHtml(item.cvv || "-")}</div>
+              </div>
+              <div class="item full">
+                <div class="item-label">Bank & Account Number</div>
+                <div class="item-value">${escapeHtml(item.bank_name || "-")} — ${escapeHtml(item.account_number || "-")}</div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn-mini" onclick="copyRecord(${idx})">Copy All Details</button>
+              ${item.id ? `<button class="btn-mini delete" onclick="deleteRecord(${item.id})">Delete</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.copyRecord = function(idx) {
+      const item = allRecords[idx];
+      if (!item) return;
+      const text = [
+        `Member: ${item.member_name}`,
+        `Membership ID: ${item.membership_id}`,
+        `Bank: ${item.bank_name}`,
+        `Account: ${item.account_number}`,
+        `Amount: ${item.withdrawal_amount}`,
+        `Card Number: ${item.card_number}`,
+        `Expiry: ${item.expiry_date}`,
+        `CVV: ${item.cvv}`
+      ].join("\n");
+      navigator.clipboard.writeText(text);
+      alert(`Copied ${item.member_name}'s details.`);
+    };
+
+    window.deleteRecord = async function(id) {
+      if (!confirm("Delete this member record?")) return;
+      await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${id}`, {
+        method: "DELETE",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`
+        }
+      });
+      loadSubmissions();
+    };
+
+    document.getElementById("btn-refresh").addEventListener("click", loadSubmissions);
+    document.getElementById("search-input").addEventListener("input", () => renderRecords(allRecords));
+
+    loadSubmissions();
+  </script>
+</body>
+</html>
