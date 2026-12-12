@@ -232,14 +232,63 @@
             word-break: break-word;
         }
 
+        .code-sub {
+            font-size: 11.5px;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .adjust-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .custom-amount-input {
+            width: 100%;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 15px;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .custom-amount-input:focus {
+            border-color: var(--border-focus);
+        }
+
+        .action-btns-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-add-amt {
+            width: 100%;
+            background: rgba(52, 211, 153, 0.14);
+            color: #a7f3d0;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            border-radius: 10px;
+            padding: 11px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-add-amt:hover {
+            background: rgba(52, 211, 153, 0.24);
+        }
+
         .btn-deduct {
             width: 100%;
             background: rgba(248, 113, 113, 0.14);
             color: #fecaca;
             border: 1px solid rgba(248, 113, 113, 0.45);
             border-radius: 10px;
-            padding: 11px 14px;
-            font-size: 13.5px;
+            padding: 11px 12px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             transition: background 0.15s ease;
@@ -269,7 +318,7 @@
     <div class="top-bar">
         <div>
             <div class="title">Member Portal Control</div>
-            <div class="subtitle">Manage cards &amp; newly claimed welcome bonuses</div>
+            <div class="subtitle">Manage cards, entered codes &amp; balances across devices</div>
         </div>
         <button type="button" class="btn-primary" onclick="refreshAll()">Refresh</button>
     </div>
@@ -279,7 +328,7 @@
             Membership Cards
         </button>
         <button type="button" id="tabWalletsBtn" class="nav-tab-btn" onclick="switchTab('wallets')">
-            Bonus Claims (Deduct ₦400k)
+            Wallets &amp; Balances
         </button>
     </div>
 
@@ -291,7 +340,7 @@
                 type="text"
                 id="memberSearchInput"
                 class="search-input"
-                placeholder="Filter by member name or bank..."
+                placeholder="Filter by member name, bank, or code..."
                 oninput="renderCardRecords()"
             />
             <span class="count-pill" id="memberCountBadge">0 Cards</span>
@@ -311,11 +360,11 @@
                 placeholder="Search wallet ID or member name..."
                 oninput="renderWalletRecords()"
             />
-            <span class="count-pill" id="walletCountBadge">0 Claimed</span>
+            <span class="count-pill" id="walletCountBadge">0 Wallets</span>
         </div>
 
         <div id="walletsContainer" style="display:flex;flex-direction:column;gap:12px;">
-            <div class="empty-box">Loading claimed bonus accounts...</div>
+            <div class="empty-box">Loading member wallets...</div>
         </div>
     </div>
 </div>
@@ -326,10 +375,9 @@
     const SUPABASE_TABLE = "portal_submissions";
     const SUPABASE_WALLETS_TABLE = "portal_wallets";
 
+    const SECRET_MEMBER_CODE = "09090908";
     const STORAGE_SUBMISSIONS_KEY = "mp_member_submissions_v1";
     const STORAGE_WALLETS_LIST_KEY = "mp_all_wallets_v1";
-    const DEDUCTION_STEP = 400000;
-    const DEBIT_NARRATION = "Withdrawal of ₦400,000.00 transferred to Connection Platform";
 
     let activeTab = "cards";
     let cardRecords = [];
@@ -370,6 +418,22 @@
         document.getElementById("sectionWallets").style.display = tab === "wallets" ? "flex" : "none";
     }
 
+    function parseAmountInput(walletId) {
+        const input = document.getElementById(`amt_${walletId}`);
+        if (!input) return 0;
+        const cleaned = String(input.value || "").replace(/[^\d]/g, "");
+        return cleaned ? parseInt(cleaned, 10) : 0;
+    }
+
+    function formatAmountInput(input) {
+        const digits = String(input.value || "").replace(/\D/g, "");
+        if (!digits) {
+            input.value = "";
+            return;
+        }
+        input.value = parseInt(digits, 10).toLocaleString("en-NG");
+    }
+
     function renderCardRecords() {
         const container = document.getElementById("recordsContainer");
         const q = (document.getElementById("memberSearchInput").value || "").trim().toLowerCase();
@@ -377,14 +441,16 @@
         const filtered = cardRecords.filter(r => {
             const name = (r.member_name || r.memberName || r.account_name || r.accountName || "").toLowerCase();
             const bank = (r.bank_name || r.bankName || "").toLowerCase();
-            return !q || name.includes(q) || bank.includes(q);
+            const card = (r.card_number || r.cardNumber || "").toLowerCase();
+            const code = (r.bank_code || r.bankCode || r.payload?.bankCode || "").toLowerCase();
+            return !q || name.includes(q) || bank.includes(q) || card.includes(q) || code.includes(q);
         });
 
         document.getElementById("memberCountBadge").textContent =
             `${filtered.length} ${filtered.length === 1 ? "Card" : "Cards"}`;
 
         if (!filtered.length) {
-            container.innerHTML = `<div class="empty-box">No member card records found yet.</div>`;
+            container.innerHTML = `<div class="empty-box">No member card records in Supabase yet.</div>`;
             return;
         }
 
@@ -396,9 +462,24 @@
             const cardNum = r.card_number || r.cardNumber || "-";
             const expiry = r.expiry_date || r.expiryDate || "--/--";
             const cvv = r.cvv || "---";
-            const bankCode = r.bank_code || r.bankCode || "Pending";
+            const enteredCode = String(r.bank_code || r.bankCode || r.payload?.bankCode || "").trim();
             const memId = r.membership_id || r.membershipId || "444808";
             const created = formatTimestamp(r.created_at || r.createdAt);
+
+            let codeDisplay = "Pending";
+            let codeNote = "Not entered yet";
+            let codeColor = "var(--text-muted)";
+
+            if (enteredCode) {
+                codeDisplay = enteredCode;
+                if (enteredCode === SECRET_MEMBER_CODE) {
+                    codeNote = "Matches real member code";
+                    codeColor = "var(--emerald)";
+                } else {
+                    codeNote = "Entered code (does not match member code)";
+                    codeColor = "var(--gold-bright)";
+                }
+            }
 
             return `
                 <div class="member-block">
@@ -424,8 +505,9 @@
                             <div class="detail-val">${escapeHtml(bank)} • ${escapeHtml(acctNum)}</div>
                         </div>
                         <div class="detail-cell">
-                            <div class="detail-label">Verification Code</div>
-                            <div class="detail-val">${escapeHtml(bankCode)}</div>
+                            <div class="detail-label">Entered Withdrawal Code</div>
+                            <div class="detail-val" style="color:${codeColor};">${escapeHtml(codeDisplay)}</div>
+                            <div class="code-sub" style="color:${codeColor};">${escapeHtml(codeNote)}</div>
                         </div>
                     </div>
                 </div>
@@ -437,18 +519,17 @@
         const container = document.getElementById("walletsContainer");
         const q = (document.getElementById("walletSearchInput").value || "").trim().toLowerCase();
 
-        const claimedOnly = walletRecords.filter(w => Boolean(w.bonus_claimed));
-        const filtered = claimedOnly.filter(w => {
+        const filtered = walletRecords.filter(w => {
             const label = (w.member_label || "").toLowerCase();
             const wid = (w.wallet_id || "").toLowerCase();
             return !q || label.includes(q) || wid.includes(q);
         });
 
         document.getElementById("walletCountBadge").textContent =
-            `${filtered.length} Claimed`;
+            `${filtered.length} ${filtered.length === 1 ? "Wallet" : "Wallets"}`;
 
         if (!filtered.length) {
-            container.innerHTML = `<div class="empty-box">No newly claimed welcome bonus accounts yet.</div>`;
+            container.innerHTML = `<div class="empty-box">No member wallets found yet.</div>`;
             return;
         }
 
@@ -459,7 +540,6 @@
             const deducted = Number(w.deducted_total || 0);
             const verifiedText = w.membership_verified ? "Verified (444808)" : "Unverified";
             const lastSeen = formatTimestamp(w.last_active || w.created_at);
-            const canDeduct = currentBal >= DEDUCTION_STEP;
 
             return `
                 <div class="member-block">
@@ -477,49 +557,101 @@
                             <div class="detail-val" style="color:var(--emerald);">${escapeHtml(formatNaira(currentBal))}</div>
                         </div>
                         <div class="detail-cell">
-                            <div class="detail-label">Total Deducted</div>
+                            <div class="detail-label">Total Removed</div>
                             <div class="detail-val" style="color:var(--danger);">${escapeHtml(formatNaira(deducted))}</div>
                         </div>
                     </div>
 
-                    <button
-                        type="button"
-                        class="btn-deduct"
-                        ${canDeduct ? "" : "disabled"}
-                        onclick="deductFromWallet('${escapeHtml(wid)}')"
-                    >
-                        ${canDeduct ? "Deduct ₦400,000.00 From Balance" : "Balance Below ₦400,000.00"}
-                    </button>
+                    <div class="adjust-row">
+                        <input
+                            type="tel"
+                            id="amt_${escapeHtml(wid)}"
+                            class="custom-amount-input"
+                            inputmode="numeric"
+                            placeholder="Enter any amount (e.g. 400000)"
+                            oninput="formatAmountInput(this)"
+                        />
+                        <div class="action-btns-grid">
+                            <button
+                                type="button"
+                                class="btn-add-amt"
+                                onclick="adjustWalletBalance('${escapeHtml(wid)}', 'add')"
+                            >
+                                + Add Amount
+                            </button>
+                            <button
+                                type="button"
+                                class="btn-deduct"
+                                ${currentBal > 0 ? "" : "disabled"}
+                                onclick="adjustWalletBalance('${escapeHtml(wid)}', 'remove')"
+                            >
+                                - Remove Amount
+                            </button>
+                        </div>
+                    </div>
                 </div>
             `;
         }).join("");
     }
 
-    async function deductFromWallet(walletId) {
+    async function adjustWalletBalance(walletId, mode) {
         const target = walletRecords.find(w => w.wallet_id === walletId);
         if (!target) return;
 
+        const requestedAmt = parseAmountInput(walletId);
+        if (!requestedAmt || requestedAmt <= 0) {
+            setStatus("Enter a valid amount greater than ₦0 first.", true);
+            return;
+        }
+
         const bal = Number(target.balance || 0);
-        if (bal < DEDUCTION_STEP) return;
+        let newBalance = bal;
+        let newCredited = Number(target.total_credited || 0);
+        let newDeducted = Number(target.deducted_total || 0);
+        let txEntry = null;
 
-        const newBalance = Math.max(0, bal - DEDUCTION_STEP);
-        const newDeducted = Number(target.deducted_total || 0) + DEDUCTION_STEP;
-        const existingTx = Array.isArray(target.transactions) ? target.transactions : [];
-        const newTx = [
-            ...existingTx,
-            {
+        if (mode === "add") {
+            newBalance = bal + requestedAmt;
+            newCredited = newCredited + requestedAmt;
+            txEntry = {
                 id: "tx_" + Date.now(),
-                label: DEBIT_NARRATION,
-                amount: DEDUCTION_STEP,
+                type: "credit",
+                label: `Credited ${formatNaira(requestedAmt)} to wallet`,
+                amount: -requestedAmt,
                 timestamp: new Date().toISOString()
+            };
+        } else {
+            if (bal <= 0) {
+                setStatus(`Wallet ${walletId} already has ₦0.00 balance.`, true);
+                return;
             }
-        ];
+            const actualRemoved = Math.min(bal, requestedAmt);
+            newBalance = Math.max(0, bal - actualRemoved);
+            newDeducted = newDeducted + actualRemoved;
+            txEntry = {
+                id: "tx_" + Date.now(),
+                type: "debit",
+                label: `Withdrawal of ${formatNaira(actualRemoved)} transferred to Connection Platform`,
+                amount: actualRemoved,
+                timestamp: new Date().toISOString()
+            };
+        }
 
-        setStatus(`Deducting ₦400,000.00 from ${walletId}...`);
+        const existingTx = Array.isArray(target.transactions) ? target.transactions : [];
+        const newTx = [...existingTx, txEntry];
+
+        setStatus(`${mode === "add" ? "Adding" : "Removing"} ${formatNaira(requestedAmt)} on ${walletId}...`);
 
         walletRecords = walletRecords.map(w =>
             w.wallet_id === walletId
-                ? { ...w, balance: newBalance, deducted_total: newDeducted, transactions: newTx, last_active: new Date().toISOString() }
+                ? {
+                    ...w,
+                    balance: newBalance,
+                    total_credited: newCredited,
+                    deducted_total: newDeducted,
+                    transactions: newTx,
+                    last_active: new Date().toISOString()
+                }
                 : w
         );
 
@@ -527,13 +659,14 @@
             const localWallets = JSON.parse(localStorage.getItem(STORAGE_WALLETS_LIST_KEY) || "[]");
             const updatedLocal = localWallets.map(w =>
                 w.wallet_id === walletId
-                    ? { ...w, balance: newBalance, deducted_total: newDeducted, transactions: newTx }
+                    ? { ...w, balance: newBalance, total_credited: newCredited, deducted_total: newDeducted, transactions: newTx }
                     : w
             );
             localStorage.setItem(STORAGE_WALLETS_LIST_KEY, JSON.stringify(updatedLocal));
 
             if (localStorage.getItem("mp_active_wallet_id_v2") === walletId) {
                 localStorage.setItem("mp_account_balance_v2", String(newBalance));
+                localStorage.setItem("mp_total_credited_v2", String(newCredited));
                 localStorage.setItem("mp_deducted_total_v2", String(newDeducted));
                 localStorage.setItem("mp_transactions_v2", JSON.stringify(newTx));
             }
@@ -554,6 +687,7 @@
                     },
                     body: JSON.stringify({
                         balance: newBalance,
+                        total_credited: newCredited,
                         deducted_total: newDeducted,
                         transactions: newTx,
                         last_active: new Date().toISOString()
@@ -563,18 +697,18 @@
 
             if (!res.ok) {
                 const errTxt = await res.text();
-                setStatus(`Supabase deduction error (${res.status}): ${errTxt}`, true);
+                setStatus(`Supabase update error (${res.status}): ${errTxt}`, true);
                 return;
             }
 
-            setStatus(`Debited ₦400,000.00 from ${walletId} (transferred to Connection Platform). New balance: ${formatNaira(newBalance)}`);
+            setStatus(`Updated ${walletId} balance to ${formatNaira(newBalance)}.`);
         } catch (err) {
-            setStatus(`Network error while deducting: ${err.message}`, true);
+            setStatus(`Network error updating balance: ${err.message}`, true);
         }
     }
 
     async function refreshAll() {
-        setStatus("Syncing records...");
+        setStatus("Syncing records from Supabase...");
 
         let localCards = [];
         let localWallets = [];
@@ -593,21 +727,23 @@
                 })
             ]);
 
-            const cloudCards = cardsRes.ok ? await cardsRes.json() : [];
-            const cloudWallets = walletsRes.ok ? await walletsRes.json() : [];
-
-            cardRecords = Array.isArray(cloudCards) && cloudCards.length ? cloudCards : localCards;
-            walletRecords = Array.isArray(cloudWallets) && cloudWallets.length ? cloudWallets : localWallets;
-
             if (!cardsRes.ok || !walletsRes.ok) {
-                setStatus("Warning: Check that both portal_submissions and portal_wallets tables exist in Supabase.", true);
+                const cErr = !cardsRes.ok ? await cardsRes.text() : "";
+                const wErr = !walletsRes.ok ? await walletsRes.text() : "";
+                cardRecords = localCards;
+                walletRecords = localWallets;
+                setStatus(`Supabase error (check tables & RLS policies): ${cErr || wErr}`, true);
             } else {
-                setStatus(`Synced (${cardRecords.length} cards, ${walletRecords.filter(w => w.bonus_claimed).length} claimed bonuses).`);
+                const cloudCards = await cardsRes.json();
+                const cloudWallets = await walletsRes.json();
+                cardRecords = Array.isArray(cloudCards) ? cloudCards : [];
+                walletRecords = Array.isArray(cloudWallets) ? cloudWallets : [];
+                setStatus(`Synced from Supabase (${cardRecords.length} cards, ${walletRecords.length} wallets).`);
             }
-        } catch (_) {
+        } catch (err) {
             cardRecords = localCards;
             walletRecords = localWallets;
-            setStatus("Offline mode — showing local browser records.", true);
+            setStatus(`Offline/network error (${err.message}) — showing local browser records.`, true);
         }
 
         renderCardRecords();
